@@ -7,11 +7,14 @@ import assert from 'node:assert/strict'
 const runtime=resolve(process.argv[2]||'runtime')
 const {Cluster}=await import(pathToFileURL(join(runtime,'rpc.js')))
 const {Cluster:Coordinator}=await import(pathToFileURL(resolve(process.argv[3]||join(runtime,'rpc.js'))))
+const device=process.env.LIM_TEST_RPC_DEVICE || ''
+console.log('Testing RPC pairing with device:',device || 'automatic')
 const home=mkdtempSync(join(tmpdir(),'lim-pair-'))
 const dir=name=>{const d=join(home,name);mkdirSync(d);return d}
 const server=new Cluster(dir('worker')),client=new Coordinator(dir('coordinator'))
 try {
- await server.start(join(runtime,process.platform==='win32'?'ggml-rpc-server.exe':'ggml-rpc-server'),'','127.0.0.1',0)
+ await server.start(join(runtime,process.platform==='win32'?'ggml-rpc-server.exe':'ggml-rpc-server'),device,'127.0.0.1',0)
+ if(device)assert.deepEqual(server.devices.map(d=>d.id),device.split(','))
  server.open()
  await client.pair('127.0.0.1',server.server.address().port)
  const code=server.pending.code

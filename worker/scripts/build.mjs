@@ -20,7 +20,9 @@ process.env.CARGO_TARGET_DIR=target
 run(node,['scripts/test.mjs'])
 run('cargo',['fetch','--locked'])
 run(node,['scripts/notices.mjs'])
-run('tar',['-xzf',resolve('runtime/backend.tar.gz'),'-C',native])
+// Git Bash's GNU tar interprets drive-prefixed archives as remote hosts.
+const tar=win?join(process.env.SystemRoot,'System32','tar.exe'):'tar'
+run(tar,['-xzf','runtime/backend.tar.gz','-C',native])
 const build=join(native,'build')
 run('cmake',['-S',native,'-B',build,'-DCMAKE_BUILD_TYPE=Release','-DGGML_NATIVE=OFF','-DGGML_METAL='+(mac?'ON':'OFF'),...(mac?['-DGGML_METAL_EMBED_LIBRARY=ON']:[])])
 run('cmake',['--build',build,'--config','Release','--target','ggml-rpc-server','--parallel','4'])

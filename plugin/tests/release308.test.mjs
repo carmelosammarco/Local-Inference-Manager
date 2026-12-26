@@ -20,9 +20,11 @@ test('native is implicit, custom sizes use binary MiB and never become CLI argum
     { metalCache: 2.5 },
   ])
     assert.throws(() => profile(invalid))
-  assert.equal(budget({ metalCache: 2 }), 2048)
-  assert.equal(budget({ metalCache: 3 }), 3072)
-  assert.equal(budget({ metalCache: 4 }), 4096)
+  for (const metalCache of [2, 3, 4]) {
+    const mib = metalCache * 1024
+    if (mib <= expertMax) assert.equal(budget({ metalCache }), mib)
+    else assert.throws(() => budget({ metalCache }), /Choose a Metal cache/)
+  }
 })
 test('overrides stay private to active qwen36 MoE Metal and trials can force native', () => {
   const key = 'QWEN_EXPERT_CACHE_BYTES'
@@ -62,6 +64,7 @@ test('allocation must match complete slot sizes and requires confirmed Metal sta
   assert.deepEqual(e.view().expertAllocation, a)
   e.child = null
   assert.equal(e.view().expertAllocation, null)
+  assert.deepEqual(sizes(3584, 1792), [0, 2048, 3072, 1792])
   assert.deepEqual(sizes(6144, 1792), [0, 2048, 3072, 4096, 1792])
   assert.deepEqual(sizes(3072, 2048), [0, 2048, 3072])
 })
@@ -122,7 +125,10 @@ test('trials never mutate the original profile and restore even after cancellati
       assert.equal(e.starts.at(-1), undefined)
       assert.equal(e.running, e.cfg)
     } else assert.equal(e.child, null)
-    if (mode === 'complete') assert.deepEqual(e.starts, [0, 2048, 3072, 4096, 1792, undefined])
+    if (mode === 'complete') {
+      const presets = [2048, 3072, 4096].filter(mib => mib <= expertMax)
+      assert.deepEqual(e.starts, [0, ...presets, p.metalMiB, undefined])
+    }
   }
 })
 test('compare refuses stale requests and busy engines without stopping the model', async () => {

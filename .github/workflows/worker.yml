@@ -14,6 +14,9 @@ jobs:
       matrix:
         os: [macos-15, ubuntu-24.04, windows-2022]
     runs-on: ${{ matrix.os }}
+    env:
+      # Exercise the actual RPC backend without requiring a GPU on hosted runners.
+      LIM_TEST_RPC_DEVICE: CPU
     defaults:
       run:
         working-directory: worker
@@ -33,7 +36,7 @@ jobs:
           npm ci --ignore-scripts
           node scripts/check-licenses.mjs
           npm test
-          curl -fsSL "https://raw.githubusercontent.com/nodejs/node/$(node -v)/LICENSE" -o node-license.tmp
+          curl --retry 5 --retry-delay 3 --connect-timeout 15 --max-time 60 -fsSL "https://raw.githubusercontent.com/nodejs/node/$(node -v)/LICENSE" -o node-license.tmp
           export NODE_LICENSE=node-license.tmp
           npm run build
           node scripts/pair.mjs runtime ../plugin/drivers/rpc.js
