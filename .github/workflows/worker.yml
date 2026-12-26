@@ -17,6 +17,8 @@ jobs:
     env:
       # Exercise the actual RPC backend without requiring a GPU on hosted runners.
       LIM_TEST_RPC_DEVICE: CPU
+      # Build from worker/ and keep the artifacts inside the checkout.
+      LIM_OUTPUT: ../Builds/Worker
     defaults:
       run:
         working-directory: worker
@@ -44,7 +46,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $file = Get-ChildItem ../../Builds/Worker/*/*.exe | Select-Object -First 1
+          $file = Get-ChildItem "$env:LIM_OUTPUT/*/*.exe" | Select-Object -First 1
           $dest = Join-Path $env:RUNNER_TEMP 'lim-installed'
           $result = Start-Process $file.FullName -ArgumentList "/S /D=$dest" -Wait -PassThru
           if ($result.ExitCode -ne 0) { throw 'NSIS failed' }
