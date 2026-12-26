@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LIM Worker</title><link rel="stylesheet" href="style.css"></head><body>
+<header><div class="brand">◈ &nbsp; LOCAL INFERENCE MANAGER</div><small>1.0.3</small></header>
+<main><section class="hero"><div class="row"><h1>LIM Worker</h1><span id="state">Checking</span></div>
+<p id="owner">Offer this computer to a paired Mac.</p><button id="power" class="primary" disabled="">Start sharing</button>
+<p id="addr"></p></section><div id="error" role="alert"></div>
+<section id="pairing" hidden=""><div class="row"><h2>Pair a Mac</h2><button id="allow">Allow pairing</button></div><p id="guide"></p>
+<div id="code"></div><button hidden="" id="approve" class="primary">Codes match · Approve</button></section>
+<section><h2>Resources</h2><dl><dt>System</dt><dd id="os"></dd><dt>CPU</dt><dd id="cpu"></dd><dt>GPU</dt><dd id="gpu"></dd><dt>RAM</dt><dd id="ram"></dd><dt>Runtime</dt><dd id="runtimeText"></dd></dl><div id="devices"></div>
+<p>System RAM and GPU memory can overlap. Free space is sampled at startup.</p></section>
+<section><details><summary>Devices &amp; startup</summary><fieldset id="prefs"><label>Devices to offer<select id="pick"><option value="">Automatic · accelerators, otherwise CPU</option><option>CPU</option><option>MTL0</option><option>CUDA0</option><option>Vulkan0</option><option value="other">Custom selection</option></select></label>
+<input id="device" placeholder="CUDA0,CPU" hidden=""><p>Choose only devices supported by the selected runtime. Use comma-separated IDs to offer several.</p>
+<label><input type="checkbox" id="login"> Open at login</label><label><input type="checkbox" id="share"> Start sharing when opened</label>
+<label>Trusted RPC executable<input id="runtime" placeholder="Blank uses the bundled runtime"></label><button id="save">Save settings</button></fieldset>
+<p>Stop sharing to change devices or runtime.</p></details></section>
+<section><h2>Weight cache</h2>
+<label><input type="checkbox" id="cache"> Keep large model tensors on this computer</label>
+<p>Reuse weights across loads. Only enable on a trusted device with enough free disk space. Files remain until cleared. Stop sharing to change this setting.</p>
+<p id="stored"></p><div class="row"><button id="cacheSave">Save cache setting</button><button id="clearCache">Clear cache</button></div></section>
+<section><details><summary>Build a hardware runtime</summary><p>Optional local build from included sources. Requires CMake, a C++17 compiler and the selected SDK. A successful build selects the new executable. Clear the path above to revert.</p>
+<select id="backend"></select><button id="build">Build runtime</button><p id="job"></p></details></section>
+<section><h2>Trusted coordinators</h2><div id="trust"></div></section>
+<footer>Experimental RPC · Use only on trusted, private networks. Closing the window keeps the Worker in the tray. <button id="quit">Quit Worker</button></footer></main>
+<script src="app.js"></script>
+</body></html>

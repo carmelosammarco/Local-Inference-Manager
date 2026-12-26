@@ -1,0 +1,16 @@
+{
+  "devDependencies": {
+    "@tauri-apps/cli": "2.13.1"
+  },
+  "name": "lim-worker",
+  "private": true,
+  "version": "1.0.3",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/test.mjs",
+    "audit": "node scripts/notices.mjs",
+    "bump": "node scripts/bump.mjs"
+  },
+  "license": "Apache-2.0",
+  "author": "Carmelo Sammarco"
+}

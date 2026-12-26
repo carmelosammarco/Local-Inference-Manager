@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Local Inference Manager",
+    "description": "Eight local engines for Apple Silicon. Switch engines in one chat. Open Plugins → Local Inference Manager → Configure."
+  }
+}

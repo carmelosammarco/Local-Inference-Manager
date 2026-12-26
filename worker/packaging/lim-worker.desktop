@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=LIM Worker
+Exec=lim-worker
+Icon=lim-worker
+Terminal=false
+Categories=Utility;

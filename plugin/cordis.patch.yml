@@ -1,0 +1,49 @@
+- insert:
+    - id: colibri-engine-manager
+      name: '@local/local-inference-manager'
+      config: {}
+    - id: preset-colibri-mode
+      name: '@deepseek-ai/dsh-agent-preset'
+      config:
+        id: colibri-mode
+        name: Local Inference Manager
+        description: Local chat with tools you can choose in Settings → Local Inference Manager.
+        order: 11
+        plugins:
+          - id: persona
+            name: '@deepseek-ai/dsh-persona'
+            config:
+              prefix: Reply in user language. Respect project instructions and permissions. Ask before destructive changes.
+              complete: true
+              includeRuntimeContext: false
+          - id: tool-fs
+            name: '@deepseek-ai/dsh-tool-fs'
+            config:
+              readImage: false
+              applyPatch: false
+          - id: tool-fs-search
+            name: '@deepseek-ai/dsh-tool-fs-search'
+            config:
+              sampleOverCapGlobResults: false
+          - id: tool-bash
+            name: '@deepseek-ai/dsh-tool-bash'
+            disabled: !!js process.platform === 'win32'
+          - id: tool-pwsh
+            name: '@deepseek-ai/dsh-tool-pwsh'
+            disabled: !!js process.platform !== 'win32'
+          - id: compaction
+            name: cordis:group
+            group: true
+            isolate:
+              compaction: true
+            config:
+              - id: compaction-basic
+                name: '@deepseek-ai/dsh-compaction-basic'
+                config:
+                  auto: true
+                  thresholdRatio: 0.875
+                  headroomTokens: 0
+                  retainRatio: 0.16
+                  maxTokens: 1024
+              - id: command-compact
+                name: '@deepseek-ai/dsh-command-compact'

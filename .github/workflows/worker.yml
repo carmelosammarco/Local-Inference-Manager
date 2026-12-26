@@ -1,0 +1,61 @@
+name: Worker build
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths: ['worker/**', '.github/workflows/worker.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: worker
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.24.0'
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf libssl-dev squashfs-tools
+      - name: Build and verify
+        run: |
+          rustup default stable
+          npm ci --ignore-scripts
+          node scripts/check-licenses.mjs
+          npm test
+          curl -fsSL "https://raw.githubusercontent.com/nodejs/node/$(node -v)/LICENSE" -o node-license.tmp
+          export NODE_LICENSE=node-license.tmp
+          npm run build
+          node scripts/pair.mjs runtime ../plugin/drivers/rpc.js
+      - name: Check Windows installation on the disposable runner
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $file = Get-ChildItem ../../Builds/Worker/*/*.exe | Select-Object -First 1
+          $dest = Join-Path $env:RUNNER_TEMP 'lim-installed'
+          $result = Start-Process $file.FullName -ArgumentList "/S /D=$dest" -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw 'NSIS failed' }
+          if (!(Test-Path "$dest/runtime/node.exe")) { throw 'Missing runtime' }
+          node scripts/pair.mjs "$dest/runtime" ../plugin/drivers/rpc.js
+          if ($LASTEXITCODE) { throw 'Installed Worker failed' }
+          Compress-Archive -Path "$dest/*" -DestinationPath ($file.FullName -replace '\.exe$', '-portable.zip')
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worker-${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            Builds/Worker/*/*.dmg
+            Builds/Worker/*/*.deb
+            Builds/Worker/*/*.AppImage
+            Builds/Worker/*/*.exe
+            Builds/Worker/*/*.zip

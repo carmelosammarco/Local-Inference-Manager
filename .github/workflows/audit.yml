@@ -1,0 +1,36 @@
+name: License audit
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  licenses:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: worker
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: |
+          rustup default stable
+          cargo fetch --locked
+          node scripts/check-licenses.mjs
+          node scripts/notices.mjs
+          cmp LICENSE ../LICENSE
+          cmp LICENSE ../plugin/LICENSE
+          test -s ../plugin/NOTICE
+          test -s ../NOTICE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: license-review
+          path: |
+            worker/runtime/RUST-NOTICES.txt
+            worker/licenses.json
+            docs/LICENSES.md

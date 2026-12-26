@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use Local Inference Manager in your work, please cite this software."
+type: software
+title: "Local Inference Manager (LIM)"
+authors:
+  - family-names: "Sammarco"
+    given-names: "Carmelo"
+version: "6.1.3"
+license: Apache-2.0

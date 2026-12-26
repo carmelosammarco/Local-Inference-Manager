@@ -1,0 +1,42 @@
+{
+  "productName": "LIM Worker",
+  "version": "1.0.3",
+  "identifier": "local.lim.worker",
+  "build": {
+    "frontendDist": "ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "LIM Worker",
+        "width": 620,
+        "height": 760,
+        "minWidth": 460,
+        "minHeight": 550
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "resources": [
+      "runtime/*"
+    ],
+    "icon": [
+      "icons/128x128.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "libwebkit2gtk-4.1-0",
+          "libayatana-appindicator3-1"
+        ]
+      }
+    }
+  }
+}

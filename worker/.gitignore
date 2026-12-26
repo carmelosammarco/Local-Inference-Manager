@@ -1,0 +1,11 @@
+/target/
+/gen/
+/node_modules/
+/runtime/node
+/runtime/node.exe
+/runtime/node-LICENSE
+/runtime/ggml-rpc-server
+/runtime/ggml-rpc-server.exe
+/runtime/RUST-NOTICES.txt
+.DS_Store
+*.log

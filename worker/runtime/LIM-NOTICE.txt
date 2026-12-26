@@ -1,0 +1,5 @@
+LIM Worker
+Copyright 2026 Carmelo Sammarco
+
+Apache-2.0 applies to original LIM Worker code and documentation.
+Third-party components retain their own licenses. See README.md and runtime notices.

@@ -1,0 +1,7 @@
+Local Inference Manager (LIM) and LIM Worker
+Copyright 2026 Carmelo Sammarco
+
+This repository includes independent software for DeepSeek Harness and its
+standalone RPC worker. See plugin/NOTICE, plugin/THIRD-PARTY-NOTICES.md,
+plugin/drivers/RPC-NOTICES.txt, worker/NOTICE and docs/LICENSES.md.
+Attributions do not change the terms of the Apache License, Version 2.0.
