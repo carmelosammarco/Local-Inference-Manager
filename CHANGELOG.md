@@ -1,13 +1,13 @@
-# Release notes
+# Local Inference Manager 6.1.3 and LIM Worker 1.0.3
 
-## LIM Worker 1.0.3
-
-- Rebuilt the native shell and GGML RPC runtime from the recovered project with locked dependencies. The wire protocol remains 12.0.0.
-- Included dependency texts, matching MPL source packages and AppImage runtime source materials. Added inventory and checksum checks.
-- Added pairing tests covering exclusive access, refusal to stop a busy Worker and release after disconnect.
-- Included an x64 portable Windows package alongside the NSIS installer. Use only one.
-- Fixed the AppImage assembly sequence so writing SquashFS cannot erase its executable header.
+[Project and guides](https://github.com/carmelosammarco/Local-Inference-Manager) · [Installation](https://github.com/carmelosammarco/Local-Inference-Manager/blob/main/docs/INSTALLATION.md) · [Worker manual](https://github.com/carmelosammarco/Local-Inference-Manager/blob/main/worker/README.md)
 
 ## Local Inference Manager 6.1.3
 
-The original installer and source files are unchanged. Existing 6.1.3 users can upgrade just the standalone Worker. No change to model libraries or communication profiles is required.
+Install the compressed plugin TGZ in DeepSeek Harness on an Apple silicon Mac. Select among nine local engines, manage shared model folders, tune chat profiles and inspect memory use. The plugin includes a llama.cpp RPC donor role for a second Mac with Harness.
+
+## LIM Worker 1.0.3
+
+Use the standalone Worker to offer resources to a paired Mac without installing Harness on the donor. Choose the Apple silicon DMG, Linux x86-64 DEB or AppImage, or Windows x64 installer or portable ZIP. The Worker uses RPC protocol 12.0.0 and accepts one coordinator at a time.
+
+Compare the selected download with SHA256SUMS. The Worker is optional for single-machine inference. Engines and model weights are obtained separately.

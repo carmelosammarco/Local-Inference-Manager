@@ -1,5 +1,7 @@
 # Local Inference Manager 6.1.3 — third-party notices
 
+[Plugin manual](README.md) · [Worker distribution](WORKER-AUDIT.md) · [License](LICENSE)
+
 ## Code included in this archive
 
 The original LIM plugin is licensed under Apache-2.0. See LICENSE and NOTICE.
@@ -13,6 +15,6 @@ These links identify upstream projects. No rights to their names, marks, model w
 - LIM can prepare user-selected source builds of [Colibrì](https://github.com/JustVugg/colibri), [llama.cpp](https://github.com/ggml-org/llama.cpp), [oMLX](https://github.com/jundot/omlx), [EXO](https://github.com/exo-explore/exo) and [Splash](https://github.com/incoai/splash). Local build steps and any changes to downloaded code are subject to the selected upstream terms. Review modifications and preserve notices if sharing a build.
 - [Ollama](https://ollama.com/), [LM Studio](https://lmstudio.ai/app-terms), [Unsloth Studio](https://github.com/unslothai/unsloth) and [Strata](https://github.com/Niko1221/Strata) are installed separately. LIM does not supply their applications. An upstream repository license may differ from terms for desktop software, cloud services or runtime downloads.
 - Model repositories, tokenizers and DFlash2 checkpoints have their own permissions. Check each model card and license.
-- The standalone LIM Worker installers are separate artifacts. See [the inspection record](WORKER-AUDIT.md) before considering redistribution. The plugin's LICENSE does not cover the installed Worker bundle as a whole.
+- The standalone LIM Worker installers are separate artifacts. See [the Worker distribution guide](WORKER-AUDIT.md) before considering redistribution. The plugin's LICENSE does not cover the installed Worker bundle as a whole.
 
 Project names identify interoperability. No upstream endorsement is implied.

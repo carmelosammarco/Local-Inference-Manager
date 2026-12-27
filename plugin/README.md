@@ -1,10 +1,12 @@
 # Local Inference Manager 6.1.3
 
-**DeepSeek Harness on Apple silicon · Nine inference engines · Optional LIM Worker 1.0.2**
+**DeepSeek Harness on Apple silicon · Nine inference engines · Optional LIM Worker 1.0.3**
 
 Run local models inside [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Start one engine at a time, choose how much context and tooling to send, and tune memory use for each model.
 
 [Install LIM](#first-run) · [Compare engines](#engine-comparison) · [Choose a chat profile](#communication-profiles) · [Troubleshoot](#recovery) · [Credits](#credits-and-upstream-projects)
+
+[Project home](https://github.com/carmelosammarco/Local-Inference-Manager) · [Illustrated guides](https://github.com/carmelosammarco/Local-Inference-Manager/tree/main/docs) · [Worker manual](https://github.com/carmelosammarco/Local-Inference-Manager/blob/main/worker/README.md)
 
 ## Why LIM exists
 
@@ -25,20 +27,16 @@ The design favors predictable work. JavaScript can prepare a compact history wit
 | Install, connect and send a first message | [First run](#first-run) · [Folders and builds](#folders-and-builds) · [Provider addresses](#provider-addresses) |
 | Understand switching and status | [Panel and lifecycle](#panel-and-lifecycle) |
 | Minimize input and preserve context | [Communication profiles](#communication-profiles) · [Context and caches](#context-and-caches) |
-| Tune a specific model | [Model settings](#model-settings) · [Colibrì](#colibri) · [Ollama](#ollama) · [LM Studio](#lm-studio) · [llama.cpp](#llamacpp) · [oMLX](#omlx) · [Unsloth Studio](#unsloth-studio) · [EXO](#exo) · [Strata](#strata) · [Splash](#splash) |
+| Tune a specific model | [Model settings](#model-settings) · [Colibrì](#colibrì) · [Ollama](#ollama) · [LM Studio](#lm-studio) · [llama.cpp](#llamacpp) · [oMLX](#omlx) · [Unsloth Studio](#unsloth-studio) · [EXO](#exo) · [Strata](#strata) · [Splash](#splash) |
 | Combine computers | [EXO versus llama.cpp RPC](#external-compute) · [EXO cluster](#exo-cluster) · [RPC coordinator](#rpc-coordinator) · [Connect two Macs with Harness and LIM](#connect-two-macs-with-harness-and-lim) |
 | Set up a contributor | [Linux Worker](#linux-worker) · [macOS and Windows](#other-workers) · [Pairing](#pairing) |
 | Check resource use | [Distribution and telemetry](#distribution-and-telemetry) · [Recovery](#recovery) · [Acceptance checks](#acceptance-checks) |
 | Control SSD writes and cache reuse | [Cache comparison](#cache-behavior-by-engine) · [Splash on a 24 GiB Mac](#recommended-starting-point-for-m4-pro-with-24-gib) |
-| Review the project | [Source layout](#source-layout-and-verification) · [Credits and upstream projects](#credits-and-upstream-projects) · [Release history](#release-history) |
+| Review the project | [Source layout](#source-layout-and-verification) · [Credits and upstream projects](#credits-and-upstream-projects) |
 
-### What changed in 6.1.3
+> **Storage and privacy.** Splash uses Automatic SSD prefix caching when the profile has no explicit quota. Reusable conversation state can remain on disk. For sensitive work, select **Splash → Models → Advanced settings → Persistent prefix cache → Off** and save before starting that model. Stop Splash and use **Clear cache** to remove previous saves. [Review cache behavior](#prefix-reuse-and-storage).
 
-Use the models already in your LM Studio library. Start the engine, refresh the catalog and choose a model in Harness. [Compatibility check](#lm-studio) now reads the local server directly. Existing cards, weights and profiles stay in place. No extra download or new Worker installation is required.
-
-LIM now includes an Apache-2.0 license, author attribution, citation metadata and a [distribution guide](#distribution-and-notices). Review the separate Worker checklist before publishing native installers.
-
-> **Upgrading from 6.1.0 or earlier?** Splash uses Automatic SSD prefix caching when the profile has no explicit quota. Reusable conversation state can remain on disk. For sensitive work, select **Splash → Models → Advanced settings → Persistent prefix cache → Off** and save before starting that model. Stop Splash and use **Clear cache** to remove previous saves. [Review cache behavior](#prefix-reuse-and-storage).
+[Back to tasks](#find-your-task)
 
 ## Engine comparison
 
@@ -58,6 +56,8 @@ These are the nine integrations. An entry on the overview means LIM knows how to
 
 **Choose by workload first.** A compact dense model that fits comfortably is a useful starting point for chat. For coding, check that the model follows tool schemas before granting file or terminal access. For long documents, leave room for both the text and the response. A mixture-of-experts (MoE) model may activate only a subset of its weights per token while still needing storage for the rest. A model's parameter count alone cannot predict memory use or speed.
 
+[Back to tasks](#find-your-task)
+
 ## First run
 
 ### Before you install
@@ -67,7 +67,7 @@ Use a Mac with Apple silicon and DeepSeek Harness with local plugin installation
 | Starting point | First action | How to tell you are ready |
 |---|---|---|
 | An existing app library | Install Ollama, LM Studio, Unsloth Studio or Strata Desktop. Open the corresponding **Manage** panel and check the CLI. | The engine catalog shows a local model. For Strata, finish preparation in Desktop and quit it first. |
-| A GGUF file | Start with [llama.cpp](#llamacpp). For a supported family, also consider [Splash](#splash) with DFlash2 or [Colibrì](#colibri) after preparation. | The selected build recognizes the exact file and any required companions. |
+| A GGUF file | Start with [llama.cpp](#llamacpp). For a supported family, also consider [Splash](#splash) with DFlash2 or [Colibrì](#colibrì) after preparation. | The selected build recognizes the exact file and any required companions. |
 | A complete MLX folder | Try [oMLX](#omlx). [Splash](#splash) can also use selected MLX families. | The configuration, tokenizer, index and weight shards are complete. |
 | Multiple computers | Choose [EXO or llama.cpp RPC](#exo-versus-llamacpp-rpc). Review the network settings before joining. | The coordinator sees the intended contributors and confirms model placement. |
 
@@ -83,6 +83,8 @@ Use a Mac with Apple silicon and DeepSeek Harness with local plugin installation
 **First conversation check.** Open the gear, choose **Manage → Assistant** for your engine and save **Quick chat**. Return with **Back to chat**. Ask “Remember the project name Linden. Reply with just the name.” Then ask “What name did I give you?” Check **Performance** for input, output and first text. Switch to another prepared engine in the same chat and repeat the second question. Correct recall tests continuity. To test KV reuse, keep the same engine, model and profile for consecutive turns.
 
 ### Model Library
+
+**New workspace?** [Set up the shared folder](#set-up-the-library) before checking a model.
 
 **One set of weights, separate inference settings.** Open **Overview → Model Library → Refresh library**. Expand a folder to see architecture, quantization, weight size, MTP evidence, the file location and the status of each source engine. A folder with multiple GGUF editions has a separate row for each main file. For example, loading Q3 verifies Q3 for the current build. Q4 keeps its own status. Split GGUF shards stay together. For Colibrì, place each edition in a separate folder with all of its shards, refresh, then follow any preparation steps offered for that edition. LIM does not move your weights.
 
@@ -150,7 +152,7 @@ LIM checks local catalogs where available before releasing the running engine. I
 - Ollama and LM Studio can require a running service to obtain a fresh list. If the last catalog was empty, stop the current engine and refresh the service from Overview. When only a stale nonempty list is available, a missing model may be discovered after startup.
 - EXO can join an empty cluster for downloads. Compute-only nodes and llama.cpp RPC workers can contribute resources without a local chat model.
 
-**Getting started**
+#### Set up the library
 
 1. On first run, find **LIM workspace** below the engine cards. Once linked, expand **Storage & paths** to see it again. Choose **Create LIM in...** to start a new workspace. Select the parent directory. **Use existing folder** accepts a LIM workspace. Changing the workspace resets its managed installation links. To change only the model disk, use **Shared model library → Change** instead.
 2. Prefer one model per folder under `LLMs`. Multiple GGUF editions can share a directory for llama.cpp and Splash. Use separate directories for Colibrì preparation. Store splits together, including the index, config, tokenizer and optional companion files. Finish downloads before refreshing. Avoid links and duplicate folder names. Place loose GGUFs in their own folders so they appear in the library view.
@@ -264,6 +266,8 @@ The gateways are local and private for Harness. The ports of the eight services 
 
 Treat a missing provider, a missing catalog entry and an unloaded model as separate issues. Recheck registration first, then the catalog, then loading. A model remaining in Harness **Models** after **Stop** is a registered entry. Check **Service** to see whether it is running. Keep Unsloth's real service credential in its authentication controls.
 
+[Back to tasks](#find-your-task)
+
 ## Panel and lifecycle
 
 Overview keeps one grid in this order on every refresh and engine switch.
@@ -312,7 +316,7 @@ Only an explicit join starts a stopped EXO node. Sending a message or enabling a
 
 **If you leave the chat during catalog setup**, return to LIM and select the target again if needed. LIM discards the pending selection after leaving the mode. An engine command already submitted may finish. Check Overview before retrying.
 
-**During a switch**, the old engine can show **Stopping** while the destination waits. Elapsed time measures the current operation, not time remaining. A high or critical memory warning concerns the entire Mac. Close other memory-heavy apps or review the context budget before retrying. The chat picker no longer requests separate system pressure readings or computes per-model size badges. This indicator adds no idle monitoring loop and never changes your model profile.
+**During a switch**, the old engine can show **Stopping** while the destination waits. Elapsed time measures the current operation, not time remaining. A high or critical memory warning concerns the entire Mac. Close other memory-heavy apps or review the context budget before retrying. The chat picker uses existing pressure readings without additional polling or changes to your model profile.
 
 **Refresh models** checks the current resident state and reloads the Harness directory. **Synchronize models** is available for catalog entries missing in Harness. To scan newly downloaded files, use **Service → Update catalog** in the dashboard first. If Harness does not expose a compatible session directory, the native Harness model control remains available.
 
@@ -384,11 +388,13 @@ LIM normally manages one inference engine and one selected model at a time. Choo
 
 **Reselect** indicates that the chat is waiting for an explicit choice. Open the local selector, choose the engine and confirm an available model. You can also choose the previous one again. As long as the change remains incomplete, sending stops before inference even with Auto-start on send enabled. An engine still in memory can remain available for other conversations. The notice concerns the individual chat.
 
-The control is valid for Colibrì, Ollama, LM Studio, llama.cpp, oMLX, Unsloth Studio, EXO, Strata and Splash. The plugin saves the waiting state in `choices` in the private preference file before the preparation of the new service. Selection, startup and validation must be successful to release the block. An empty catalog still requires the choice of a model. The reopening of Harness preserves the block. Loading errors detected at the first request by the gateways are also associated with the request concerned. A late response cannot invalidate a more recent choice. A voluntary generation cancellation does not require a new selection.
+This applies to all nine engines. LIM saves the pending choice for this chat, even across a Harness restart. Choose a valid model and wait for startup and validation to finish. A late error from an earlier request cannot invalidate your new choice. Cancelling an answer does not require you to reselect the model.
 
 The control on the turn is limited to the local preset. The LIM selector does not save Harness's global preferences. In a new Standard or PTC chat, check that the previous provider is still selected.
 
 Use **Service** for process status and catalog refresh, **Installation** for paths and versions, **Models** for profiles, **Assistant** for request content and **Performance** for evidence. For llama.cpp, **Cluster** holds the RPC controls. Save a profile to retain it. Apply or reload when changing startup settings. Check the live configuration after a reload.
+
+[Back to tasks](#find-your-task)
 
 ## Communication profiles
 
@@ -449,6 +455,8 @@ The bars show serialized UTF-8 bytes for instructions, earlier messages, the fin
 
 LIM compares up to 512 initial messages within 2 MiB for the current conversation and slot. The first changed position is one-based. The comparison stores keyed fingerprints in memory. An unchanged message does not prove a KV hit. Instructions, tools, template, inference settings and model changes can still force recomputation. Switching engines preserves chat history, not KV tensors. The persistent cache controls described below remain opt-in.
 
+[Back to tasks](#find-your-task)
+
 ## Context and caches
 
 | Resource | What it holds | What changes it |
@@ -494,7 +502,11 @@ The recovered tokens come from the explicit counters of the engine. **Not measur
 
 **First text** measures the wait after sending to the engine and includes the reading of the prompt. **Generation** measures the interval between the first and last text fragment. An answer delivered together appears as **Single chunk**. Loading and boot durations are shown separately when available.
 
+[Back to tasks](#find-your-task)
+
 ## Model settings
+
+[Colibrì](#colibrì) · [Ollama](#ollama) · [LM Studio](#lm-studio) · [llama.cpp](#llamacpp) · [oMLX](#omlx) · [Unsloth Studio](#unsloth-studio) · [Splash](#splash) · [Strata](#strata) · [EXO](#exo)
 
 Start with automatic values and adjust one variable at a time. Keep the model, chat prefix and tool selection fixed while checking a change. These ranges are input limits in LIM. An installed backend or the model metadata can impose smaller limits.
 
@@ -564,7 +576,7 @@ LIM requires `lms` and prefers the headless **llmster** daemon. If it is unavail
   - **Thinking Off is available** means the model advertises `off`. When Thinking is disabled in LIM, the adapter requests `reasoning_effort: "none"`. The server decides how to apply the request.
   - **This model does not list Off** means other levels were reported. LIM does not force an unsupported Off value.
   - **No reasoning options reported** means the server did not supply a usable list. This alone cannot tell you whether the model reasons.
-  - You can chat in all three cases. If needed, review the model and selected runtime in LM Studio, refresh the catalog and repeat the check. The previous online search and **Complete configuration** actions have been retired. Existing model cards remain available.
+  - You can chat in all three cases. If needed, review the model and selected runtime in LM Studio, refresh the catalog and repeat the check. This check leaves your existing model cards unchanged.
 - **Headless setup** shows optional installation instructions. Detecting the `lms` command alone does not establish that llmster is installed. LIM checks [daemon status](https://lmstudio.ai/docs/cli/daemon/daemon-status) before startup. A server error after a successful launch does not trigger a second desktop session.
 - **MLX startup errors** can come from the runtime, a missing component, an unsupported processor or memory pressure. Check `lms runtime ls` and the selected package. An unverified runtime means LIM could not establish the version. Do not delete weights to repair a runtime.
 - **Stop** unloads the managed model and checks process ownership before shutting down llmster. Wait for the port to be released. A desktop confirmation can require attention. LIM avoids forcibly terminating an unrelated app.
@@ -661,7 +673,7 @@ Open **Models → Advanced settings**. Changes apply when the model reloads. The
 
 For Qwen3.6-35B-A3B UD-Q3_K_M, start with 8,192 context tokens, automatic response budget, thinking off, continuation on, one request, native KV (INT8 in the tested build), automatic DFlash2 verification and adaptive Metal and expert allocation. Keep sampling parameters unset initially. The model choice stays yours. Existing manual choices take precedence. **Reset** prepares defaults for the selected model. **Save** stages them for the next load. **Save and load** applies them now.
 
-A fixed 10 GiB expert store, BF16 KV and a 4,096-token context did not improve the overall result in the short local trials. All sometimes produced faster bursts. The difference was too small to recommend it for every workload. Test your own documents before increasing context or changing precision.
+Treat this profile as a starting point for this model and Mac. Test one change at a time with the same document. Check memory pressure, time to first text and sustained generation speed before saving a different expert budget, KV precision or context length.
 
 #### Prefix reuse and storage
 
@@ -763,9 +775,11 @@ Use the common model settings for request limits, sampling, reasoning and contin
 
 **Allow downloads from the dashboard and cluster** is active for new nodes. LIM preserves your saved preference. If the library is empty and the downloads are disabled, exit the cluster, enable them on the affected nodes, save and re-enter. After an update, restart the node from LIM and reload the page in the browser.
 
-On the coordinator, LIM checks the status every three seconds even with a closed panel. LIM refreshes the local catalog when downloads finish and applies the profile once the model is ready. The link to Models follows the synchronization preferences. If you copy the files by hand, verify that EXO recognizes the folder and the model card. Choose **Update catalog** to refresh the list from EXO. If necessary, restart the node. Already associated chats keep their explicit choice. Stop the model from the dashboard before starting another one. Stopping the model releases memory and keeps its files on disk. Wait for active requests to finish first. Use the Harness chat to generate responses.
+On the coordinator, LIM checks the status every three seconds even with a closed panel. LIM refreshes the local catalog when downloads finish and applies the profile once the model is ready. The link to Models follows the synchronization preferences. If you copy the files by hand, verify that EXO recognizes the folder and the model card. Choose **Update catalog** to refresh the list from EXO. If necessary, restart the node. Already associated chats keep their explicit choice. When managing models directly in the EXO dashboard, stop the current model before starting another one. Stopping releases memory and keeps the model files on disk. Wait for active requests to finish first. Use the Harness chat to generate responses.
 
 For **Couldn't start … {}**, check the target node's download permission, library path, free disk space, compatible model card and deployment status. Inspect the dashboard before retrying. An HTTP 409 can mean a saved deployment already exists. Follow [resume instructions](#exo-cluster) before creating another.
+
+[Back to tasks](#find-your-task)
 
 ## External compute
 
@@ -865,6 +879,8 @@ The check is read-only. LIM does not rewrite the EXO registry, delete weights or
 
 ### RPC coordinator
 
+The Automatic hint in this interface names earlier compatible versions. For this release use LIM 6.1.3 and Worker 1.0.3. Check that the RPC protocol matches on both machines.
+
 > **Test release.** The [upstream RPC project](https://github.com/ggml-org/llama.cpp/tree/master/tools/rpc) is experimental and carries a security warning. Only use machines and users you trust on a private, non-sensitive network. A paired coordinator can make substantial demands on a worker. Workers process model tensors and intermediate data. Treat every participating host as trusted with your workload. Never forward ports to the Internet or expose a raw RPC listener on the LAN.
 
 1. On an Apple silicon Mac, install `local-inference-manager-6.1.3.tgz` directly from Harness Plugins. Leave only one LIM version active. Select the **Local Inference Manager** preset for local chat.
@@ -932,7 +948,7 @@ Both Macs can use the worker built into LIM. **Neither Mac needs the standalone 
 
 [Debian installation](#debian-and-compatible-ubuntu-or-mint-systems) · [APT messages](#understanding-apt-output) · [Remove or upgrade](#launch-upgrade-and-remove) · [AppImage](#portable-appimage) · [Pair with the Mac](#pairing)
 
-Use a graphical **x86-64** Linux system. Check with `uname -m`. The Debian package targets Debian 12 or systems with compatible libraries, including glibc 2.36 or newer and WebKitGTK 4.1. ARM Linux, older glibc systems and headless-only deployments are outside this build.
+Use a graphical **x86-64** Linux system. Check with `uname -m`. The published Debian package is built on Ubuntu 24.04. Check the dependencies on your distribution with `dpkg-deb -I` and confirm APT can resolve them. ARM Linux, older glibc systems and headless-only deployments are outside this build.
 
 #### Debian and compatible Ubuntu or Mint systems
 
@@ -943,7 +959,7 @@ In the Linux terminal, check the architecture and locate the package. Replace `~
 ```bash
 uname -m
 dpkg --print-architecture
-ls -lh ~/Desktop/LIM-Worker-1.0.2-linux-amd64.deb
+ls -lh ~/Desktop/LIM-Worker-1.0.3-linux-amd64.deb
 ```
 
 Expect `x86_64` and `amd64` respectively. The two labels refer to the same target. Use a package from a trusted source.
@@ -951,7 +967,7 @@ Expect `x86_64` and `amd64` respectively. The two labels refer to the same targe
 **Staging a package from a private Desktop.** Use the following fixed temporary name only if it is unused or a staging file you control. The first command can replace an existing destination. For a shared machine, use the unique-directory alternative below.
 
 ```bash
-sudo install -m 644 ~/Desktop/LIM-Worker-1.0.2-linux-amd64.deb /var/tmp/lim-worker.deb
+sudo install -m 644 ~/Desktop/LIM-Worker-1.0.3-linux-amd64.deb /var/tmp/lim-worker.deb
 sudo apt install /var/tmp/lim-worker.deb
 ```
 
@@ -971,7 +987,7 @@ dpkg-query -W -f='${Status} ${Version}\n' lim-worker
 sudo rm /var/tmp/lim-worker.deb
 ```
 
-Expected output is `install ok installed 1.0.2`. Removing the staging file leaves the installed program and the original Desktop archive intact.
+Expected output is `install ok installed 1.0.3`. Removing the staging file leaves the installed program and the original Desktop archive intact.
 
 **Alternative with a unique staging directory.** Run in the same terminal. Use this instead of the two fixed-path commands and their cleanup. Stop if creating the directory fails.
 
@@ -980,7 +996,7 @@ Expected output is `install ok installed 1.0.2`. Removing the staging file leave
 set -e
 stage=$(mktemp -d /var/tmp/lim-worker.XXXXXXXX)
 chmod 711 "$stage"
-sudo install -m 644 ~/Desktop/LIM-Worker-1.0.2-linux-amd64.deb "$stage/lim-worker.deb"
+sudo install -m 644 ~/Desktop/LIM-Worker-1.0.3-linux-amd64.deb "$stage/lim-worker.deb"
 sudo apt install "$stage/lim-worker.deb"
 dpkg-query -W -f='${Status} ${Version}\n' lim-worker
 sudo rm "$stage/lim-worker.deb"
@@ -993,17 +1009,17 @@ The parentheses run these commands in a subshell. With `set -e`, a failed step s
 **Direct installation** also works when APT can access the original path. Choose one command. The second assumes the terminal is already in the folder containing the package.
 
 ```bash
-sudo apt install ~/Desktop/LIM-Worker-1.0.2-linux-amd64.deb
+sudo apt install ~/Desktop/LIM-Worker-1.0.3-linux-amd64.deb
 ```
 
 ```bash
-sudo apt install ./LIM-Worker-1.0.2-linux-amd64.deb
+sudo apt install ./LIM-Worker-1.0.3-linux-amd64.deb
 ```
 
 #### Understanding APT output
 
 - **Selecting 'lim-worker' instead of …** means APT read the internal package name from the archive. Use `lim-worker` for queries and removal.
-- **Need to get 0 B** can be normal for a local file if dependencies are already present. The 1.0.2 archive is about 42.6 MB compressed. Its declared installed size is 139,596 KiB, about 136 MiB before additional dependencies. The older 1.0.0 package lacked that size field, so the earlier 0 B disk estimate was misleading.
+- **Need to get 0 B** can be normal for a local file if dependencies are already present. Check the downloaded size against the release assets.
 - **Setting up lim-worker** and desktop menu triggers are normal installation steps. Use the query above to confirm the final status.
 - **N: Download is performed unsandboxed as root … couldn't be accessed by user '_apt' … Permission denied** means APT's restricted account could not read the file or traverse a parent directory. APT fell back to elevated access. This notice alone does not establish installation failure. Check the installed version before retrying. Use the staged path next time. Leave the permissions of your home directory intact.
 - If APT reports an actual dependency error, read the missing package names and check your distribution's repositories and library versions. An AppImage still requires compatible system libraries.
@@ -1031,8 +1047,8 @@ Keep `~/.lim-worker` to retain the local identity, pairing and settings. Clear a
 **Portable alternative** — The x86-64 AppImage still needs compatible host GTK, WebKitGTK 4.1, Ayatana AppIndicator and FUSE support. Use the .deb where available. Do not enable login launch from a temporary mount. To try the AppImage from its folder, run each line and press Enter.
 
 ```bash
-chmod +x LIM-Worker-1.0.2-linux-x86_64.AppImage
-./LIM-Worker-1.0.2-linux-x86_64.AppImage
+chmod +x LIM-Worker-1.0.3-linux-x86_64.AppImage
+./LIM-Worker-1.0.3-linux-x86_64.AppImage
 ```
 
 The first line grants your account permission to execute this file. The second launches the program directly. For subsequent launches use the second line or open the executable from the file manager. Keep it in a stable location if enabling startup at login. To remove it, disable automatic launch, quit and remove the AppImage file. APT does not manage this copy.
@@ -1041,9 +1057,9 @@ The first line grants your account permission to execute this file. The second l
 
 For a Mac with Harness, follow [Connect two Macs with Harness and LIM](#connect-two-macs-with-harness-and-lim).
 
-**Mac without Harness.** Use `LIM-Worker-1.0.2-mac-arm64.dmg`. Copy LIM Worker into Applications before running it. The standalone Mac app has a local ad hoc signature and is not notarized. macOS may require approval in Privacy & Security. Only approve a verified copy. Avoid running two worker instances on the same host.
+**Mac without Harness.** Use `LIM-Worker-1.0.3-mac-arm64.dmg`. Copy LIM Worker into Applications before running it. The standalone Mac app has no publisher certificate or notarization. macOS may require approval in Privacy & Security. Only approve a verified copy. Avoid running two worker instances on the same host.
 
-Run `LIM-Worker-1.0.2-windows-x64.exe` on 64-bit Windows 10 or 11. The installer targets the current user. The desktop application uses the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Install the Evergreen x64 runtime if absent. The loader DLL is included. This installer is unsigned and has not been run on a Windows machine. Verify its origin before opening it. Launch **LIM Worker** from Start. Allow private network access only. Do not allow public networks. To uninstall, quit and use Installed apps.
+Run `LIM-Worker-1.0.3-windows-x64.exe` on 64-bit Windows 10 or 11. The installer targets the current user. The desktop application uses the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Install the Evergreen x64 runtime if absent. The loader DLL is included. The installer is unsigned. The release workflow checks installation and RPC pairing on Windows Server 2022. The portable ZIP needs its complete runtime directory and WebView2 loader. Verify its origin before opening it. Launch **LIM Worker** from Start. Allow private network access only. Do not allow public networks. To uninstall, quit and use Installed apps.
 
 ### Pairing
 
@@ -1085,7 +1101,7 @@ The standalone Linux and Windows packages include a CPU backend. The Mac app inc
 
 #### How Automatic plans a load
 
-At each launch Automatic checks the selected protocol, worker availability and reported devices. With Worker 1.0.2 it uploads three 512 KiB samples per lease over the authenticated control channel. The median of the three rates reduces the effect of an outlier. It is not a continuous bandwidth test. Manual selection and Advanced skip this probe.
+At each launch Automatic checks the selected protocol, worker availability and reported devices. With Worker 1.0.3 it uploads three 512 KiB samples per lease over the authenticated control channel. The median of the three rates reduces the effect of an outlier. It is not a continuous bandwidth test. Manual selection and Advanced skip this probe.
 
 Automatic uses relative weights for layer splitting. A CPU score reflects the reported logical processor count. Accelerators receive a higher starting score. The score is adjusted for link speed, high CPU load when known, and memory headroom. It is a heuristic, not a measured compute benchmark. RAM is counted once per host and shared across its offered devices. The planner leaves the larger of 1 GiB or 15% of system RAM as a reserve on the worker, and normally budgets up to 70% of the Mac’s physical memory for local weights. When a GGUF exceeds that local budget, it increases remote allocation if sufficient capacity is reported. The file size includes recognized multi-part GGUF shards. KV cache, runtime buffers, other applications and indivisible layers can still cause out-of-memory errors.
 
@@ -1122,6 +1138,8 @@ Put the GGUF (all shards together if split) under the coordinator’s LIM/LLMs d
 
 Try **Automatic** first and record which devices were selected. If a smaller test used an Advanced split such as `1,20`, return to Automatic before changing size. A larger MoE file can require substantial additional capacity even with few active experts per token. For a meaningful second-load check, keep the same build, file, device order, context and split.
 
+[Back to tasks](#find-your-task)
+
 ## Recovery
 
 ### Mac pressure and ports
@@ -1146,7 +1164,7 @@ The per-engine planning figure uses the active or selected model, falling back t
 
 | What you see | Next check |
 | --- | --- |
-| Update Worker | Quit the old process and install Worker 1.0.2 or LIM 6.1.3. Verify the runtime line and refresh status. |
+| Update Worker | Quit the old process and install Worker 1.0.3 or LIM 6.1.3. Verify the runtime line and refresh status. |
 | RPC loading stalled | Check network activity, available memory and the worker process. Reduce remote weights only if the Mac has enough available memory. |
 | Rebuild required | Check that the selected build includes both binaries and the protocol marker. Build from compatible sources. |
 | No devices found | Start sharing first. Check private IPv4, local network permissions, guest isolation, VPN and firewall. Try Pair by IP. |
@@ -1163,13 +1181,15 @@ Local preferences are found in the DSH profile in `local-inference-manager.json`
 
 Save a named engine JSON and one JSON per model before moving a library. The common engine export includes settings such as the port, archive path and tools. CLI paths and secrets are excluded. Colibrì has separate engine and model import controls. Confirm the target and differences in the preview. Keep backups of original model files separately. Recheck custom sources and compiled binaries on the destination Mac. Avoid copying credentials, pairing identities or caches into distributable packages.
 
+[Back to tasks](#find-your-task)
+
 ## Credits and upstream projects
 
 Thank you to the maintainers, contributors, model authors and testers who make local inference practical. [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) provides the host, conversation interface and plugin system. LIM contributes the integration layer, including the chat preset, request filtering, engine lifecycle, model profiles and resource controls. The following projects supply the inference software.
 
 | Project and contributors | What their work makes possible in LIM | Setup in this guide |
 |---|---|---|
-| [Colibrì · JustVugg and contributors](https://github.com/JustVugg/colibri) | Expert placement across memory and storage, model-family adapters and optional Metal acceleration | [Colibrì](#colibri) |
+| [Colibrì · JustVugg and contributors](https://github.com/JustVugg/colibri) | Expert placement across memory and storage, model-family adapters and optional Metal acceleration | [Colibrì](#colibrì) |
 | [Ollama team and contributors](https://github.com/ollama/ollama) | Local model management, native serving and model residency controls | [Ollama](#ollama) |
 | [LM Studio team](https://lmstudio.ai/docs) | A desktop model library, selectable runtimes and headless serving through llmster | [LM Studio](#lm-studio) |
 | [llama.cpp · ggml-org and contributors](https://github.com/ggml-org/llama.cpp) | GGUF inference, Metal offload, KV controls and the RPC backend used by LIM Worker | [llama.cpp](#llamacpp) |
@@ -1189,9 +1209,11 @@ We also thank the teams behind [MLX](https://github.com/ml-explore/mlx) and [ggm
 
 **LM Studio** is separately installed and subject to its [own terms](https://lmstudio.ai/app-terms). LIM uses the public CLI and local HTTP API for model management. The separate EXO identification step described under Model Library can compare user-owned weight files in the default models folder, read-only. No LM Studio application, runtime or library is redistributed.
 
-**Standalone Worker 1.0.2** stays compatible with this plugin. The macOS DMG, Windows EXE, Linux DEB and AppImage were inspected as archives. Each contains Node and llama.cpp license files, RPC notices and the same backend source archive. Before public redistribution, reconcile the native shell and installer dependencies with the exact build manifests and check the additional licenses in the backend sources. See `WORKER-AUDIT.md` inside the package for checksums and outstanding work. The plugin license does not relicense those installers.
+**Standalone Worker 1.0.3** is a separate application. See [Worker distribution](WORKER-AUDIT.md) for runtime components, license locations and verification scope.
 
 The LIM archive contains plugin code, UI assets, tests, documentation and bundled RPC support. The source package includes [third-party notices for bundled RPC dependencies](drivers/RPC-NOTICES.txt). Keep that file with the code. External engines, applications, models and drafts have separate terms. Check the exact upstream revision and model card before redistributing any of them. Acknowledgements do not grant rights to redistribute those artifacts.
+
+[Back to tasks](#find-your-task)
 
 ## Source layout and verification
 
@@ -1219,6 +1241,8 @@ node tests/router-local.mjs
 
 For a local installation archive, run `npm pack --ignore-scripts` in the same directory. npm includes the package scope in its generated filename. The distributed file is named `local-inference-manager-6.1.3.tgz`. Verify the archive contains the manifest, preset, drivers, third-party notices and this README. Do not include an installation's working directories.
 
+[Back to tasks](#find-your-task)
+
 ## Acceptance checks
 
 Use a disposable project and harmless text. These checks are a procedure for your installation. They do not require a benchmark.
@@ -1239,146 +1263,4 @@ Use a disposable project and harmless text. These checks are a procedure for you
 
 **Optional comparisons** generate additional requests and can replace a warm chat cache. Use equivalent weights, quantization, prompt, context, thinking and tools. Separate first load, first text and steady-state generation. Review individual attempts as well as medians. EXO placement and RPC network traffic make cross-machine results sensitive to topology.
 
-## Release history
-
-### 6.1.3
-
-LIM reads the local LM Studio catalog, reports reasoning options and uses the CLI for daemon and runtime status. The plugin no longer searches the Hub for model cards, installs metadata or inspects private runtime manifests. This release adds Apache-2.0 licensing, attribution, citation metadata and a separate review of Worker 1.0.2. No Worker or model migration is needed.
-
-### 6.1.2
-
-The public guide now separates setup, the model library, per-engine controls, cache behavior, distributed operation and recovery. It includes upstream credits, source boundaries and verification instructions. The only code differences from 6.1.1 are version identifiers. The historical results below describe the versions and hardware used for those runs.
-
-### Earlier changes
-
-<details>
-<summary>Selected changes from 5.0.0 through 6.0.6</summary>
-
-**Added in 6.0.6** · EXO can finish releasing its local runner without an unnecessary confirmation. Restarting EXO from an existing EXO chat’s dashboard now aligns that conversation with the confirmed preferred or resumed model. No engine rebuild is required.
-
-**New in 6.0.5** · [EXO shutdown](#exo-shutdown-and-saved-launches) checks that the removal of a managed launch has reached the local cluster file before ending the process. A failed release or an unconfirmed save now produces a specific warning. Existing EXO settings, model cards and weights remain in place. No rebuild is needed.
-
-**Added in 5.1.0** · The model picker stays in place during an engine switch, even when neither service is ready. It shows the requested model or the current phase and remains disabled until the switch finishes. The outgoing engine owns every shutdown step, including **Unloading model**. The destination stays **Waiting** until shutdown completes. The same rules apply to all eight engines in that release. No changes to inference, settings, network traffic or Worker compatibility.
-
-**Added in 5.0.9** · Chat and Overview distinguish **Joining cluster** from **Restoring model**. EXO keeps a single elapsed time across both steps. All eight engines show preparation before startup. The model control displays a requested model or the current phase while disabled. A pending name is not proof of a successful load. Check the loaded indicator after the operation finishes.
-
-**Added in 5.0.8** · Cancelling an EXO exit keeps the cluster selected and clears pending progress. A late status update cannot put the old stop message back. Leaving a LIM chat while the model catalog loads prevents that unfinished selection from issuing a later sync or switch. No changes to engine settings, load protection or the Worker protocol.
-
-**Added in 5.0.7** · The chat engine picker shows **Available** for a configured, idle EXO node. Selecting EXO joins the cluster with the saved role. Chat shows engine and model status without memory labels or advisory banners. A blocked load still explains why it failed. The EXO row and selector share the same progress labels. Overview keeps the Memory protection selector compact. See [Memory and loading](#memory-and-loading) for the thresholds. Dashboard warnings and protection remain active. Expand **How it works** to see the selected policy.
-
-**Added in 5.0.6** · The chat selector and dashboard now read the same switch state. [Strata](#strata) separates launch settings from runtime observations. Performance labels now distinguish reused tokens, uncached tokens and missing data. No new polling, model defaults or changes to memory protection. Worker 1.0.2 remains compatible.
-
-**Added in 5.0.5** · [Memory protection](#memory-and-loading) now explains timing and scope. Manual engine starts show progress. Only distributed llama.cpp transfers have a dashboard cancellation button. [Strata](#strata) reports Metal evidence and offers an optional single-chat cache. Existing settings and protection thresholds are unchanged. Keep Worker 1.0.2.
-
-**Added in 5.0.4** · Choose [memory protection](#memory-and-loading), inspect previous loads by profile and tune Strata expert residency and prefill. The delivery tooltip separates new and reused tokens and reports cache evidence.
-
-**Added in 5.0.3** · Inspect [what the engine received](#last-delivery) and [check memory before loading](#memory-and-loading). Pure chat can omit verified folder reminders. Model menus favor readable catalog names while keeping the ID searchable. A failed residency probe is marked **Check status**. All changes apply inside Local Inference Manager. Keep Worker 1.0.2.
-
-**Added in 5.0.2** · Join EXO directly from [Chat controls](#chat-controls) and [resume a saved model](#resume-exo-after-a-restart). The engine grid separates shutdown from startup, shows elapsed time and warns about high Mac memory pressure during loading. The [engine tooltip](#reading-the-engine-tooltip) uses readable model names when available and includes EXO cluster details. No Worker update is required.
-
-**Added in 5.0.0** · [Strata](#strata) joins the existing seven engines. Use prepared Desktop models with Metal, per-model MTP, startup progress and an optional comparison. No Worker upgrade is required.
-
-Distributed llama.cpp loads report progress through short status requests. An optional weight cache on the contributing machine can reduce repeated transfers. Worker 1.0.2 is the matching standalone release. Existing local-only users can leave RPC off. See [what the indicators measure](#distribution-and-telemetry) before judging a slow start.
-
-</details>
-
-### Validation for 6.1.1
-
-The release includes regression cases in `tests/splash611.test.mjs` for quotas, legacy settings, safe deletion, stale readings, DFlash2 memory accounting, shard grouping and file-specific verification. Run `node --test tests/*.test.mjs`, `python3 -B -m unittest discover -s tests -p '*.py'`, `node tests/lim-loopback.mjs` and `node tests/router-local.mjs` from the extracted package.
-
-On an M4 Pro with 24 GiB, an isolated launch using the installed Splash build and Qwen3.6-35B-A3B Q3 restored 4,640 of 4,674 prompt tokens from disk after restart. A short deterministic answer took 4.23 seconds cold and 0.59 seconds with the restored prefix, excluding model startup. This checks prefix recovery for one exact repeated prompt. It does not predict general decoding speed.
-
-After installing manually, check Q3 and Q4 independently in Model Library, select Splash, send a long prompt, stop, restart and repeat the same prompt in a new chat. Check reported disk reuse, then select another engine and confirm that the conversation remains available.
-
-### Validation for 6.1.0
-
-- Install on a clean workspace and open a previously configured shared library. Check that the eight existing engines keep their settings and that the ninth card offers installation. Test a ZIP import with an empty library and reopen the saved configuration.
-- Refresh the catalog with an unsupported target, two compatible quantizations and a compatible MLX folder. Check that one family requires only one draft. Decline the prompt first. No network request for draft weights should start. Confirm only for the family you intend to use. Verify that a fresh offline launch can use its cached snapshot.
-- Check **Service → Start**, streaming chat, model switches, stop, deferred load, manual KV selection and reopening the profile. Test an occupied port and a missing draft before leaving another engine. Use **Refresh readings** after a longer answer to inspect proposed and accepted tokens.
-- Release checks used an isolated workspace on Apple silicon, a trusted ZIP and a matching GitHub source tree. Qwen3.6-35B-A3B ran as GGUF UD-Q3_K_M, GGUF UD-Q4_K_M and MLX 4-bit. Both streamed and non-streamed requests returned text. Local draft files and offline reuse of a staged Hub cache were tested. A live draft download and the final installation inside Harness remain user-side acceptance checks.
-
-### Validation for 6.0.6
-
-1. In a LIM chat select EXO model B with model A saved as preferred. Stop EXO and start it from the dashboard opened with the chat gear. Return to the same chat and send a short message. Check that A stays loaded and B is not loaded again. Verify a second chat retains its own selection.
-2. Repeat with a resumed launch, then with **Ask every time**. Check that a missing target, a compute-only node and a standalone dashboard do not overwrite a conversation.
-3. Stop after a completed answer and switch directly to another engine. Check that the local runner can finish closing without a misleading activity warning. Use simulated pending requests, transfers and peer nodes to verify that the exit safeguards still apply.
-
-### Validation for 6.0.5
-
-1. On a single idle coordinator use **Ask every time** and start a fresh model. Stop EXO from Overview. The check may complete too quickly to appear. Join again and verify the released launch has not returned. A preferred model may create a new launch with a different ID.
-2. Repeat by switching directly from EXO to another engine in chat. Verify the destination waits for the previous process to exit and that no stale launch returns on rejoining.
-3. Separately resume an existing saved deployment and leave without replacing it. Confirm the saved launch is preserved. Use temporary files for delayed writes, permission failures and format checks. Never edit the live cluster registry for testing.
-
-### Validation for 6.0.4
-
-1. Join from chat with Ask every time and one restored deployment. Verify no resume is requested. On an idle standalone coordinator, choose a different available model and check for a direct switch. Repeat on a shared test cluster and cancel the prompt. Confirm that the old deployment remains intact.
-2. Open Model status guide and check the labels against each engine tile. Confirm that a new preferred model shows Loading model and that only a saved launch shows Restoring model.
-3. Repeat with Resume last model and Preferred model from chat and Overview. Check missing preferences, deferred loading, unavailable coordinators and compute-only nodes.
-4. Prepare an eligible local import. Check the progress display, refresh, load the candidate and verify that Ready reflects successful loading with this build.
-
-### Validation for 6.0.2
-
-After installation, check format and feature filters together. Compare same-size test weights with matching and differing contents. Confirm a manually assigned EXO repository after restarting the node. Test an empty destination from an active chat and verify that the previous confirmed model is still selected. Repeat with a real failure after shutdown and check that routing remains paused.
-
-Check first use, restart, separate roots, reset, invalid overlapping paths, missing shards, possible duplicates, catalog isolation, EXO read-only imports and changing builds. Test the same MLX weights with oMLX and EXO. Confirm the original Colibrì model ID, all saved builds and the llama.cpp RPC option. Repeat the switching checks below.
-
-### Validation for 5.1.0
-
-- In a LIM chat, switch to LM Studio. The model button should keep the selected name while the daemon starts. If no model is known yet, the button shows the current phase. The previous catalog must not be selectable.
-- Switch from a loaded LM Studio model to another engine. During **Unloading model**, **Stopping service** and **Waiting for shutdown**, the destination should remain **Waiting**. Short phases may finish between refreshes. The Overview stop control remains disabled during shutdown.
-- Repeat with EXO. Check that joining and restoring still share one clock. After a successful switch, open the destination catalog. After a failed switch, check the error and retry controls. With all engines stopped, the paused selection or **Choose engine** replaces the picker.
-- Automated checks exercise the registered chat and Overview components with simulated snapshots. Run the above checks in Harness to verify real service timing.
-
-### Validation for 5.0.9
-
-1. Switch engines in chat. Preparation and checks can be brief enough to skip on screen. The outgoing engine shows **Stopping** and the destination waits. After startup, **Syncing** means Harness is refreshing its catalog or selection. Deferred loads still show **First request**.
-2. Set **Resume last model** and select an idle EXO coordinator in chat with one eligible saved deployment. Check **Joining cluster** followed by **Restoring model**, then verify the loaded model. A compute-only node stops at sharing. With no safe target, LIM keeps the node joined and asks for a model when appropriate. Overview can join without requesting an automatic chat restore.
-3. Check that the disabled model control never asks you to choose during a switch. Once idle, **Choose model** is available when selection is required. Check cancellation, errors and retry separately. Automated tests use simulated services. Multi-node behavior requires a live cluster.
-
-### Validation for 5.0.8
-
-The regression tests simulate EXO exit confirmation, rejection, delayed progress, service failures, the registered chat picker and leaving the mode during a catalog refresh. They also verify that a current selection can still synchronize and switch once. These checks do not require a second Mac. For a live check, cancel a real EXO exit prompt and confirm the original cluster remains available. Do not interrupt someone else's work to test the confirmation path.
-
-### Validation for 5.0.7
-
-Check the chat picker with EXO stopped and configured. Its idle label should match the other engines. Verify that real setup errors remain visible, then check Colibrì and Strata with a large model selected. Chat engine and model rows omit the size hint. The dashboard and protection policy still use the original risk classification.
-
-### Validation for 5.0.6
-
-Run `node --test tests/*.test.mjs` from the extracted package. The 5.0.6 regression cases simulate a switch during a delayed memory reading, all eight source and destination combinations including reloads, missing evidence, zero counters and inconsistent cache reports. These are deterministic tests, not live inference benchmarks.
-
-For a manual check, start one engine and select another in chat. While the old service stops, the destination can show **Waiting**. Starting and loading should then refer to the destination. Check the same engine in Overview. In Strata, edit a setting before saving and verify that the launch summary still describes the current process. Reload to apply changes. Where Strata reports prompt statistics, compare the last logged prompt with the current request, allowing for continuations. Stop and confirm the live metrics disappear.
-
-### Validation for 5.0.5
-
-The regression suite covers read-only progress, session isolation, stale updates, single-chat defaults, unsupported components, original profile preservation and Metal evidence. UI checks use local fixtures. Treat engine acknowledgements separately from measured performance. To verify a new installation, switch engines in one LIM chat, check the last response and status, open the gear and use **Stop**, then return to the same conversation.
-
-### Validation for 5.0.4
-
-The distribution includes regression cases for pressure duration, current versus peak swap growth, stale samples, per-profile history, catalog migration, native Strata settings, cache evidence and dashboard preferences. Run `node --test tests/*.test.mjs` from the extracted package. Gateway fixtures exercise protocol behavior without requiring eight model installations. A controlled Strata test on Apple silicon used a temporary Qwen4-35B-A3B Compact profile with 32 expert slots and a 512-token chunk. Simulated critical pressure stopped the real load during expert mapping. This is a cancellation test, not a throughput or memory saving claim.
-
-### Recorded validation scope for 5.0.3
-
-The release tests exercise the two gateway implementations, counts after filtering, tool isolation, Unicode text, ambiguous metadata, original questions, cache reporting, model and session boundaries, stale residency probes, load cancellation and simulated memory pressure. The interface fixture uses the actual client with simulated Harness data. The local EXO check uses a temporary single-node namespace and previously downloaded weights with downloads disabled. These checks do not certify every model, multi-node placement, sustained memory pressure on a real Mac or the final installed UI.
-
-### Recorded validation scope for 5.0.2
-
-An isolated single-Mac EXO run used a separate cluster name, local Llama 3.2 3B Instruct 4-bit files and disabled downloads. The check covers streaming through the LIM gateway and reusing a restored deployment. Automated tests cover role and session checks, ambiguous choices and paused deployments. Browser checks use the real plugin client with simulated Harness data. They do not establish multi-Mac behavior or replace an installed Harness test. After installing, verify the saved EXO settings, try a short prompt and check the same conversation after returning from the dashboard.
-
-### Recorded validation scope for 5.0.1
-
-The browser check used the plugin client in an isolated React composer with simulated Harness session and catalog data. It covered the nine cards, the EXO start restriction, light and dark styling, reduced motion, narrow layout, keyboard dismissal, model filtering, selection, dashboard return, draft preservation and preset isolation. The automated suite also checks summary data and local gateway behavior. These are separate from an installed Harness test. After installing, try a draft in a disposable conversation and verify your own model directory and keyboard shortcuts.
-
-### Recorded validation scope for 5.0.0
-
-Strata Control 0.1.90 was exercised on Apple silicon with Qwen4-35B-A3B Compact. Checks covered the installed catalog, cancellation while mapping weights, deferred startup through the local gateway, streamed text, a follow-up with reported prefix reuse, both MTP settings, restoration and shutdown. The Desktop profile and application settings retained their original checksums. These checks used an isolated manager and the real model. The installed Harness UI, other model families and other Desktop versions require separate validation. Automated tests cover the eight-engine catalog matrix, panel controls and loopback routing.
-
-### Previous RPC and Worker checks
-
-Mac Metal and an isolated Linux x86-64 CPU Worker completed two Qwen3.5-9B loads in Automatic using the Debian runtime. The first sent about 536 MiB of RPC payload and the second about 45 MiB after restarting the service. Both answered the same test correctly. This checks reuse under one allocation, with no speed guarantee. A separate fixed-split run checked cache clearing. Load cancellation, lease release, restart, two-worker disconnect and status polling recovery were exercised. GGUF estimates were checked against 9B and 35B files. The 35B cache and the physical LAN still need a run with these versions.
-
-The Linux GUI was opened on a virtual display. The AppImage filesystem was compared with the Debian payload. The macOS application has a local ad hoc signature and its disk image was verified. The Windows executable was cross-compiled, packaged and extracted for inspection. Native Windows execution, AppImage mounting and the installed Harness interface require local validation.
-
-These observations describe the original 4.9.3 release checks. They do not certify every model, device or network.
-
-[Back to the task index](#find-your-task)
+[Back to tasks](#find-your-task)

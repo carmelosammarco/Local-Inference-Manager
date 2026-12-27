@@ -1,47 +1,100 @@
-# Local Inference Manager
+<p align="center">
+  <img src="docs/assets/branding/lim.svg" width="100%" alt="Local Inference Manager for DeepSeek Harness · Nine engines. One workspace on your Mac.">
+</p>
 
-**LIM 6.1.3 for DeepSeek Harness · Optional LIM Worker 1.0.3**
+<p align="center">
+  <a href="https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.1.3"><strong>Download</strong></a> &nbsp; · &nbsp;
+  <a href="docs/INSTALLATION.md">Get started</a> &nbsp; · &nbsp;
+  <a href="#choose-an-engine">Engines</a> &nbsp; · &nbsp;
+  <a href="worker/README.md">LIM Worker</a> &nbsp; · &nbsp;
+  <a href="#documentation">Documentation</a>
+</p>
 
-Run a local model on an Apple silicon Mac. Decide how much chat history, reasoning and tool information to send. When a larger model needs another computer, pair a Worker over a trusted network.
+<p align="center">
+  <strong>LIM 6.1.3</strong> &nbsp; · &nbsp; Worker 1.0.3 &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">Apache 2.0</a>
+</p>
 
-[Plugin manual](plugin/README.md) · [Worker guide](worker/README.md) · [Verification](docs/VERIFICATION.md) · [Licenses](docs/LICENSES.md) · [Changes](CHANGELOG.md)
+**Local Inference Manager (LIM)** runs local models inside [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) on Apple silicon. Pick an engine and a model in chat, decide which tools the model can see, and keep the conversation when you switch engines.
 
-## Choose what to install
+**Spend your Mac’s resources on the answer.** For a question about pasted code, choose **Quick chat** and leave tool descriptions out of the request. To edit a file, switch to **Essential files** in the same conversation. LIM can summarize older messages locally without asking the model for another response. Keeping the start of each request stable also lets compatible engines reuse earlier calculations.
 
-| Computer | Install | Purpose |
-|---|---|---|
-| Apple silicon Mac with DeepSeek Harness | `local-inference-manager-6.1.3.tgz` | Select models and engines, manage communication profiles, coordinate llama.cpp RPC or share resources |
-| Another Apple silicon Mac with Harness and LIM | Use the built-in Worker role | A second application is optional |
-| Another Apple silicon Mac without Harness | Worker DMG | Share Metal or CPU resources |
-| Linux x86-64 | Worker DEB or AppImage | Share CPU resources, with optional hardware builds |
-| Windows x64 | Worker installer or portable ZIP | Share CPU resources, with optional hardware builds |
+[<img src="docs/assets/screenshots/overview.png" width="100%" alt="LIM Overview with nine engine cards, Splash running, and controls for startup, loading and memory protection">](docs/assets/screenshots/overview.png)
 
-For a local delivery the installers are under `Builds/Plugin/6.1.3` and `Builds/Worker/1.0.3` alongside this source tree. Use one Worker installation per donor. No Worker is required for ordinary local chat.
+*Overview in LIM 6.1.3. Screenshots throughout these guides show the actual interface components with example data. Select a screenshot to inspect the full resolution.*
 
-## First conversation
+## Start here
 
-1. Open DeepSeek Harness → Plugins. Install the compressed plugin package directly. Enable one LIM version.
-2. Open LIM → Overview. Select **Manage** on an engine. Check its installation and select a compatible model. Start with one engine and a short conversation.
-3. Choose the **Local Inference Manager** preset in chat. Select the local engine and model. Keep tools disabled for straightforward conversation. Enable only the capabilities the task needs.
-4. To add compute, follow [Pair a computer](worker/README.md#pair-a-computer). The coordinator holds the model. The remote computer offers compute and memory. A network connection can introduce latency.
-
-## How LIM manages local inference
-
-The communication profile controls the request before it reaches the engine. A stable prefix can let compatible engines reuse earlier calculations. Local compaction can reduce context pressure without asking another model for a summary. Reuse depends on the selected backend, model, template and settings. A requested setting and an observed result are different signals.
-
-The plugin manages nine integrations. Colibrì, llama.cpp, oMLX, EXO and Splash can use source installations. Ollama, LM Studio, Unsloth Studio and Strata have independent application libraries. EXO manages its own cluster. LIM Worker belongs to llama.cpp RPC. See the [engine comparison](plugin/README.md#engine-comparison) and [communication profiles](plugin/README.md#communication-profiles).
-
-## Repository layout
-
-| Directory | Contents |
+| Where you are working | What to install |
 |---|---|
-| `plugin/` | Exact unpacked LIM 6.1.3 package, tests and original manual |
-| `worker/` | Desktop shell, UI, RPC bridge, bundled backend sources, lockfiles, license inventory and build scripts |
-| `docs/` | Distribution review, verification limits and release instructions |
-| `.github/workflows/` | Independent plugin, Worker, license and draft release checks |
+| **Mac with DeepSeek Harness** | [Download the LIM 6.1.3 plugin](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/local-inference-manager-6.1.3.tgz). Keep the TGZ compressed. |
+| **Another Mac with Harness and LIM** | Use the built-in [Worker only role](plugin/README.md#connect-two-macs-with-harness-and-lim) for llama.cpp RPC. |
+| **Another computer without Harness** | [Choose a LIM Worker 1.0.3 package](worker/README.md#installation) for Apple silicon, Linux x86-64 or Windows x64. |
 
-The plugin is frozen at 6.1.3. Its bundled manual and audit describe Worker 1.0.2 at the time of that release. For standalone installations use the [1.0.3 guide](worker/README.md). The [release procedure](docs/BUILD.md) keeps both version numbers independent.
+**For a single Mac, install the plugin and choose one engine.** You can skip LIM Worker. The plugin contains neither engines nor model weights.
 
-## Attribution
+1. In Harness, open **Plugins**, install the TGZ and enable LIM.
+2. Open **Settings → Local Inference Manager**. Choose **Manage → Installation** on one card. Connect an existing installation or [build a supported engine](docs/INSTALLATION.md#install-from-source).
+3. Add a compatible model to the engine’s library. Open **Manage → Service → Update catalog**. For Ollama and LM Studio, start the service before refreshing.
+4. Start the engine if it is stopped. In a new chat, choose the **Local Inference Manager** preset, then select the engine and model. [Try a two-message check](docs/INSTALLATION.md#first-conversation).
 
-Copyright 2026 Carmelo Sammarco. Original project code is licensed under [Apache-2.0](LICENSE). Please cite the component and version used. See [NOTICE](NOTICE) and [third-party obligations](docs/LICENSES.md). Thank you to DeepSeek Harness, the [nine engine teams](plugin/README.md#credits-and-upstream-projects), GGML, Tauri, Node.js and the authors of the libraries listed with each release.
+Already have models? [Connect an app library or a folder of weights](docs/MODEL-LIBRARY.md). If the picker is empty, [check the catalog](docs/TROUBLESHOOTING.md).
+
+## Change engines inside a conversation
+
+[<img src="docs/assets/screenshots/chat.png" width="100%" alt="Chat engine menu with Splash active and eight available alternatives">](docs/assets/screenshots/chat.png)
+
+Wait for the current reply to finish. Choose the new engine on the left, then select a model from its catalog. The gear opens the dashboard. **Back to chat** returns to the same conversation.
+
+**What carries over?** Harness supplies the relevant chat history to the new engine. The previous engine’s cache stays separate, so the first reply after a switch can take longer. LIM manages one engine at a time. A busy cluster or an externally started service may need your attention before the switch can finish.
+
+## Choose an engine
+
+Already use an app? Start with its own catalog. For a downloaded **GGUF** file, try **llama.cpp** first. For a complete **MLX** folder, try **oMLX**. Check [compatibility](docs/MODEL-LIBRARY.md#read-the-status) before downloading a second copy.
+
+Each engine guide covers setup, profile controls and a first check. The [performance glossary](docs/PERFORMANCE.md#terms-youll-see-in-model-profiles) explains the abbreviations.
+
+| Engine guide | Best starting point | What to explore |
+|---|---|---|
+| [Colibrì](docs/engines/COLIBRI.md) | Supported GGUF or native model | CPU and Metal execution, expert residency, SSD reads and compatible MTP heads |
+| [llama.cpp](docs/engines/LLAMA-CPP.md) | GGUF | GPU layers, batches, KV precision, checkpoints and remote devices |
+| [oMLX](docs/engines/OMLX.md) | Complete MLX folder | Hot blocks in RAM, SSD cache and optional Metal kernels |
+| [EXO](docs/engines/EXO.md) | EXO catalog or prepared MLX folder | Discover Macs, choose node roles and check model placement |
+| [Splash](docs/engines/SPLASH.md) | Supported GGUF or MLX target and DFlash2 draft | Speculative decoding, adaptive expert placement and persistent prefixes |
+| [Ollama](docs/engines/OLLAMA.md) | Ollama library | Keep-alive, batching, attention and KV precision |
+| [LM Studio](docs/engines/LM-STUDIO.md) | LM Studio library | Headless operation through llmster and model capability checks |
+| [Unsloth Studio](docs/engines/UNSLOTH.md) | Studio downloads | Local authentication and supported speculative decoding |
+| [Strata](docs/engines/STRATA.md) | Desktop-prepared model | Metal profiles, prompt processing and optional draft layers |
+
+## What reaches the model
+
+[<img src="docs/assets/diagrams/request.svg" width="100%" alt="Harness passes chat history and a request to the LIM preset. The gateway applies the model profile and streams the engine reply back to Harness.">](docs/COMMUNICATION.md)
+
+**Control the request.** Pick Quick chat, Essential files, Development or Custom. Local compaction runs in JavaScript without a separate summary request. Use the [communication guide](docs/COMMUNICATION.md) to see how tools, reasoning and response budgets interact.
+
+**Control memory.** Model weights, expert storage and conversation state compete for the same unified memory. Choose settings per model. Compare time to first text, generation speed and memory pressure in [Performance](docs/PERFORMANCE.md). A requested option and a measured cache hit are different observations.
+
+**Keep the scope clear.** Chat filtering belongs to the LIM preset. Starting and stopping services, preparing files and linking providers affect the computer. Local inference can still involve downloads, disk caches, tool calls or traffic on your trusted network.
+
+## Share compute with another computer
+
+[<img src="docs/assets/diagrams/cluster.svg" width="100%" alt="EXO connects a coordinator to EXO nodes. A separate llama.cpp coordinator pairs with LIM Workers.">](docs/DISTRIBUTED-INFERENCE.md)
+
+Use **EXO** for an EXO cluster. Use **llama.cpp RPC** to share devices with a second Mac or a Linux or Windows computer. The coordinator holds the GGUF. A donor can run the optional Worker without Harness or a separate model download. Extra capacity can help a larger model fit, while network transfers can increase latency.
+
+[Compare the two approaches](docs/DISTRIBUTED-INFERENCE.md) · [Install and pair a Worker](worker/README.md) · [Connect two Macs](plugin/README.md#connect-two-macs-with-harness-and-lim)
+
+## Documentation
+
+| Task | Guides |
+|---|---|
+| Set up a Mac | [Installation](docs/INSTALLATION.md) · [Model Library](docs/MODEL-LIBRARY.md) · [Complete plugin reference](plugin/README.md) |
+| Tune a conversation | [Communication](docs/COMMUNICATION.md) · [Memory and performance](docs/PERFORMANCE.md) · [Engine guides](#choose-an-engine) |
+| Share hardware | [Distributed inference](docs/DISTRIBUTED-INFERENCE.md) · [Worker manual](worker/README.md) |
+| Resolve an issue | [Troubleshooting](docs/TROUBLESHOOTING.md) · [Verification and limits](docs/VERIFICATION.md) |
+| Review the project | [Build from source](docs/BUILD.md) · [Release notes](CHANGELOG.md) · [Licenses and dependencies](docs/LICENSES.md) |
+
+## Credits and license
+
+Created by **Carmelo Sammarco**. Thank you to the DeepSeek Harness team, the maintainers of all [nine upstream engines](plugin/README.md#credits-and-upstream-projects), and the teams behind MLX, ggml and the model conversions that make local inference possible.
+
+Original LIM and LIM Worker code is licensed under [Apache 2.0](LICENSE). See [NOTICE](NOTICE), [third-party terms](docs/LICENSES.md) and [citation metadata](CITATION.cff). Models and external applications have their own terms.
