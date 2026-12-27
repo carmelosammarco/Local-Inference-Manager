@@ -1,0 +1,8 @@
+node_modules/
+.astro/
+dist/
+src/content/docs/
+src/release.json
+public/media/
+public/icon.svg
+public/site-notices.txt

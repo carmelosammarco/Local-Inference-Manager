@@ -1,0 +1,25 @@
+{
+  "name": "lim-site",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "prepare-docs": "node scripts/docs.mjs",
+    "dev": "npm run prepare-docs && astro dev",
+    "build": "npm run prepare-docs && astro build && node scripts/check.mjs",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.4",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/space-grotesk": "^6.0.1",
+    "@lucide/astro": "^1.96.0",
+    "astro": "^7.5.3"
+  },
+  "overrides": {
+    "css-what": "8.1.0",
+    "domutils": "4.1.2"
+  },
+  "devDependencies": {
+    "parse5": "^8.1.1"
+  }
+}

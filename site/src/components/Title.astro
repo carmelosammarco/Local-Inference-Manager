@@ -1,0 +1,25 @@
+---
+import { base } from '../../map.mjs'
+---
+
+<a href={base}>
+  <img width="34" height="34" src={base + 'icon.svg'} alt="" /> LIM <span>Docs</span>
+</a>
+<style>
+  a {
+    color: var(--sl-color-white);
+    font-weight: 730;
+    font-size: 21px;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  span {
+    font-size: 15px;
+    font-weight: 500;
+    border-left: 1px solid var(--sl-color-gray-4);
+    padding-left: 12px;
+    color: var(--sl-color-gray-2);
+  }
+</style>
