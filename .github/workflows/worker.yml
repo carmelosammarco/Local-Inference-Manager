@@ -24,8 +24,8 @@ jobs:
         working-directory: worker
         shell: bash
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '24.24.0'
       - if: runner.os == 'Linux'
@@ -42,6 +42,14 @@ jobs:
           export NODE_LICENSE=node-license.tmp
           npm run build
           node scripts/pair.mjs runtime ../plugin/drivers/rpc.js
+      - name: Verify the packaged macOS runtime in CPU mode
+        if: runner.os == 'macOS'
+        run: |
+          apps=("$LIM_OUTPUT"/*/*.app)
+          test "${#apps[@]}" -eq 1
+          runtime="${apps[0]}/Contents/Resources/runtime"
+          test -x "$runtime/ggml-rpc-server"
+          "$runtime/node" scripts/pair.mjs "$runtime" ../plugin/drivers/rpc.js
       - name: Check Windows installation on the disposable runner
         if: runner.os == 'Windows'
         shell: pwsh
@@ -54,7 +62,7 @@ jobs:
           node scripts/pair.mjs "$dest/runtime" ../plugin/drivers/rpc.js
           if ($LASTEXITCODE) { throw 'Installed Worker failed' }
           Compress-Archive -Path "$dest/*" -DestinationPath ($file.FullName -replace '\.exe$', '-portable.zip')
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: worker-${{ matrix.os }}
           if-no-files-found: error

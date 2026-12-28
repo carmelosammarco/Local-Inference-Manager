@@ -103,6 +103,63 @@ const validDevice = (v) =>
   typeof v === 'string' &&
   /^([a-zA-Z0-9_-]{1,32})(,[a-zA-Z0-9_-]{1,32}){0,7}$/.test(v) &&
   new Set(v.toUpperCase().split(',')).size === v.split(',').length
+// Startup metadata is collected only until readiness. Never retain raw backend logs.
+export function rpcStartup(requested = '') {
+  const ids = requested ? requested.toUpperCase().split(',') : []
+  const rows = new Map(), legacy = new Map()
+  let version = '', count = 0
+  function line(text) {
+    const s = text.replace(/\x1b\[[0-9;]*m/g, '').trim()
+    const record = s.match(/^LIM_RPC_V1 (\d+\.\d+\.\d+) (\d+) (\d+) ([\w-]+) (\d+) (\d+)$/)
+    if (record) {
+      const [, v, index, size, id, total, free] = record
+      need(+size <= 8 && +index < +size && (!count || count === +size && version === v), 'Invalid RPC inventory.')
+      count = +size
+      version = v
+      rows.set(+index, {id, name: legacy.get(id)?.name || id, total: +total, free: +free})
+      return
+    }
+    // Independently compiled llama.cpp servers still emit the human-readable inventory.
+    if (!count) version ||= s.match(/\bRPC\s+(?:server|protocol)(?:\s+version)?\s*[:=]?\s*v?(\d+\.\d+\.\d+)\b/i)?.[1] || ''
+    const m = s.match(/(?:^|\s)([\w-]{1,32})\s*:\s*(.*?)\s*\(\s*(\d+)\s*MiB\s*,\s*(\d+)\s*MiB\s+free\s*\)/i)
+    if (m && legacy.size < 9) legacy.set(m[1], {id:m[1], name:label(m[2] || m[1]), total:+m[3], free:+m[4]})
+  }
+  function reader() {
+    let tail = ''
+    return chunk => {
+      const lines = (tail + chunk.toString()).split(/[\r\n]/)
+      tail = lines.pop().slice(-4096)
+      for (const l of lines) line(l.slice(-4096))
+    }
+  }
+  function inventory() {
+    const devices = count ? Array.from({length:count}, (_,i)=>rows.get(i)) : [...legacy.values()]
+    if (!version || !devices.length || devices.includes(undefined)) return
+    need(validDevice(devices.map(d=>d.id).join(',')), 'Invalid RPC device list.')
+    need(devices.every(d=>Number.isSafeInteger(d.total) && d.total>0 && Number.isSafeInteger(d.free)), 'Invalid RPC memory report.')
+    if (ids.length && !count && devices.length < ids.length) return
+    need(!ids.length || (devices.length===ids.length && devices.every((d,i)=>d.id.toUpperCase()===ids[i])), 'RPC device mismatch.')
+    return {version,devices}
+  }
+  function report(tcp) {
+    const devices = [...(count ? rows : legacy).values()]
+    return 'requested=' + (requested || 'auto') + ', TCP=' + (tcp?'open':'not ready') +
+      ', protocol=' + (version || 'unknown') + ', devices=' +
+      (devices.map(d=>d.id+' '+d.free+'/'+d.total+' MiB free/total').join('; ') || 'unreported')
+  }
+  return {reader, inventory, report}
+}
+
+function probeRPC(port) {
+  return new Promise(resolve => {
+    const socket = net.connect(port, local)
+    const finish = ready => { socket.destroy(); resolve(ready) }
+    socket.once('error', () => finish(false))
+    socket.once('connect', () => finish(true))
+    socket.setTimeout(500, () => finish(false))
+  })
+}
+
 export function validate(c) {
   need(['both', 'remote', 'worker'].includes(c.role), 'Choose a role.')
   need(['auto', 'selected', 'advanced'].includes(c.mode), 'Choose distribution.')
@@ -349,54 +406,53 @@ export class Cluster {
     const envCache=cache?enableCache(this,exe):{}
     if(cache)args.push('--cache')
     this.cacheEnabled=cache
+    const env = { ...process.env, ...envCache, GGML_RPC_NO_RDMA: '1', GGML_RPC_NO_COMM: '1' }
+    delete env.LIM_RPC_CPU_ONLY
+    if (process.platform === 'darwin' && device.toUpperCase() === 'CPU') env.LIM_RPC_CPU_ONLY = '1'
     const child = (this.child = spawn(exe, args, {
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
-      env: { ...process.env, ...envCache, GGML_RPC_NO_RDMA: '1', GGML_RPC_NO_COMM: '1' },
+      env,
     }))
-    let log = ''
-    const capture = (b) => {
-      if (log.length < 16384) log += b.toString()
+    const metadata = rpcStartup(device)
+    let invalid = '', tcp = false, started = false
+    const capture = stream => {
+      const read = metadata.reader()
+      stream.on('data', chunk => {
+        if (started || invalid) return
+        try { read(chunk) } catch (e) { invalid = e.message }
+      })
     }
-    child.stdout.on('data', capture)
-    child.stderr.on('data', capture)
-    child.on('error', (e) => {
-      this.error = e.message
-    })
-    child.on('exit', () => {
-      if (this.child === child) {
-        this.error = 'RPC runtime stopped. Check device, version and memory.'
-        this.stop(true)
-      }
-    })
+    capture(child.stdout)
+    capture(child.stderr)
+    const failed = reason => {
+      if (this.child !== child) return
+      this.error = reason + ' (' + metadata.report(tcp) + ')'
+      if (started) this.stop(true)
+    }
+    child.on('error', e => failed('RPC launch failed: ' + (e.code || 'unknown')))
+    child.on('exit', (code, signal) => failed('RPC exited: ' + (signal || code)))
     try {
-      for (let i = 0; i < 150; i++) {
+      const begin = performance.now()
+      const base = process.env.CI === 'true' ? 60000 : 30000
+      let deadline = begin + base
+      for (;;) {
         need(this.child === child && !this.error, this.error || 'RPC stopped.')
-        if (
-          log.includes('Starting RPC server') &&
-          log.includes('MiB free') &&
-          (await new Promise((ok) => {
-            const c = net.connect(this.raw, local)
-            c.on('error', () => ok(false))
-            c.on('connect', () => {
-              c.destroy()
-              ok(true)
-            })
-          }))
-        )
+        need(!invalid, invalid)
+        const inventory = metadata.inventory()
+        if (!tcp) tcp = await probeRPC(this.raw)
+        need(this.child === child && !this.error, this.error || 'RPC stopped.')
+        if (tcp && inventory) {
+          this.version = inventory.version
+          this.devices = inventory.devices
           break
-        await wait(100)
-        need(i < 149, 'RPC startup timed out. Check runtime and selected device.')
+        }
+        const now = performance.now()
+        if (tcp || inventory) deadline = begin + base + 15000
+        need(now < deadline, 'RPC startup timed out after ' + Math.round((now-begin)/1000) + 's.')
+        await wait(now-begin < 2000 ? 80 : 250)
       }
-      this.version = log.match(/Starting RPC server v([\d.]+)/)?.[1]
-      this.devices = Array.from(
-        log.matchAll(/([\w-]+): ([^\r\n]+?) \((\d+) MiB, (\d+) MiB free\)/g),
-        (m) => ({ id: m[1], name: label(m[2]), total: +m[3], free: +m[4] }),
-      )
-      need(
-        this.version && this.devices.length >= 1 && this.devices.length <= 8,
-        'Check device IDs (CPU, MTL0, CUDA0, Vulkan0).',
-      )
+      started = true
       const server = (this.server = tls.createServer(
         { ...creds, requestCert: true, handshakeTimeout: 5000 },
         (s) => {
@@ -410,6 +466,7 @@ export class Cluster {
         s.once('close', () => this.sockets.delete(s))
       })
       await listen(server, host, p)
+      need(this.child === child && !this.error, this.error || "RPC stopped.")
       if (host !== local) {
         const { Bonjour } = (await import('./rpc-deps.js')).default
         try {
@@ -433,7 +490,8 @@ export class Cluster {
         }
       }
     } catch (e) {
-      await this.stop(true)
+      if (this.child === child) await this.stop(true)
+      if (!started && !e.message.includes('TCP=')) throw Error(e.message + ' (' + metadata.report(tcp) + ')')
       throw e
     }
   }

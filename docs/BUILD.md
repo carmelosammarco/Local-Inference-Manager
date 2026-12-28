@@ -38,9 +38,11 @@ npm test
 npm run build
 ```
 
-The build generates notices, extracts the original backend sources into temporary storage, builds GGML RPC, copies Node and its license, runs isolated startup and localhost pairing tests, and packages the native app. The output is `../../Builds/Worker/<version>` relative to worker/. Set LIM_OUTPUT to a fresh absolute directory when rebuilding the same version. Existing outputs are protected. On macOS use `npm run build -- --app-only` for the application alone.
+The build generates notices, extracts the original backend sources into temporary storage, applies the [startup changes](../worker/runtime/prepare-native.mjs) to the extracted copy, builds GGML RPC, copies Node and its license, runs isolated startup and localhost pairing tests, and packages the native app. The output is `../../Builds/Worker/<version>` relative to worker/. Set LIM_OUTPUT to a fresh absolute directory when rebuilding the same version. Existing outputs are protected. On macOS use `npm run build -- --app-only` for the application alone.
 
 On Linux the AppImage script verifies the SHA-256 of the outer runtime. If the moving upstream download no longer matches, point APPIMAGE_RUNTIME to the verified fedfad5 binary or review the updated source, license and checksum together. Do not silently drop verification. Host WebKitGTK and GTK are required. On Windows the workflow also attempts a disposable installation and creates a portable ZIP.
+
+To reproduce the hosted CPU test on macOS, run `LIM_TEST_RPC_DEVICE=CPU node scripts/pair.mjs runtime ../plugin/drivers/rpc.js` after the build. The macOS workflow repeats the check with the Node executable and RPC server inside the app. CPU mode skips Metal registration without removing Metal support from the binary. The test checks a real loopback RPC HELLO response, then TLS pairing and lease exclusivity.
 
 ### Project map
 
@@ -67,7 +69,7 @@ On main, the [site workflow](../.github/workflows/pages.yml) also runs for chang
 ### Publish LIM 6.2.0 with GitHub Desktop
 
 1. Open the clone on **main**, fetch and pull. Keep its hidden .git directory intact. Copy only the reviewed changes from Source. Exclude model files, builds, dependencies, local caches and release archives.
-2. Review **Changes**. Verify plugin/package.json is 6.2.0 and worker/package.json is 1.0.3. Commit to main, then **Push origin**. Wait for the branch checks.
+2. Review **Changes**. Verify plugin/package.json is 6.2.0 and worker/package.json is 1.0.4. Commit to main, then **Push origin**. Wait for the branch checks.
 3. For an optional rehearsal, run **Actions → Draft release → Run workflow** on main. Inspect the verified-candidates artifact. This run does not publish or create a release.
 4. In **History**, right-click the reviewed commit, choose **Create Tag…**, enter `lim-v6.2.0` and push the tag to origin. Do not tag the Worker separately.
 5. Check the tag run of **Draft release**. Under **Releases**, edit its draft. Check the six packages and SHA256SUMS, the version and the release notes before choosing **Publish release**. Keep the two automatically generated source links separate from the six packages.

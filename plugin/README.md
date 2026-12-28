@@ -1,6 +1,6 @@
 # Local Inference Manager 6.2.0
 
-**DeepSeek Harness on Apple silicon · Nine inference engines · Optional LIM Worker 1.0.3**
+**DeepSeek Harness on Apple silicon · Nine inference engines · Optional LIM Worker 1.0.4**
 
 Run local models inside [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness). Start one engine at a time, choose how much context and tooling to send, and tune memory use for each model.
 
@@ -933,7 +933,7 @@ The check is read-only. LIM does not rewrite the EXO registry, delete weights or
 
 ### RPC coordinator
 
-The Automatic hint in this interface names earlier compatible versions. For this release use LIM 6.2.0 and Worker 1.0.3. Check that the RPC protocol matches on both machines.
+The Automatic hint in this interface names earlier compatible versions. For this release use LIM 6.2.0 and Worker 1.0.4. Check that the RPC protocol matches on both machines.
 
 > **Test release.** The [upstream RPC project](https://github.com/ggml-org/llama.cpp/tree/master/tools/rpc) is experimental and carries a security warning. Only use machines and users you trust on a private, non-sensitive network. A paired coordinator can make substantial demands on a worker. Workers process model tensors and intermediate data. Treat every participating host as trusted with your workload. Never forward ports to the Internet or expose a raw RPC listener on the LAN.
 
@@ -1013,7 +1013,7 @@ In the Linux terminal, check the architecture and locate the package. Replace `~
 ```bash
 uname -m
 dpkg --print-architecture
-ls -lh ~/Desktop/LIM-Worker-1.0.3-linux-amd64.deb
+ls -lh ~/Desktop/LIM-Worker-1.0.4-linux-amd64.deb
 ```
 
 Expect `x86_64` and `amd64` respectively. The two labels refer to the same target. Use a package from a trusted source.
@@ -1021,7 +1021,7 @@ Expect `x86_64` and `amd64` respectively. The two labels refer to the same targe
 **Staging a package from a private Desktop.** Use the following fixed temporary name only if it is unused or a staging file you control. The first command can replace an existing destination. For a shared machine, use the unique-directory alternative below.
 
 ```bash
-sudo install -m 644 ~/Desktop/LIM-Worker-1.0.3-linux-amd64.deb /var/tmp/lim-worker.deb
+sudo install -m 644 ~/Desktop/LIM-Worker-1.0.4-linux-amd64.deb /var/tmp/lim-worker.deb
 sudo apt install /var/tmp/lim-worker.deb
 ```
 
@@ -1041,7 +1041,7 @@ dpkg-query -W -f='${Status} ${Version}\n' lim-worker
 sudo rm /var/tmp/lim-worker.deb
 ```
 
-Expected output is `install ok installed 1.0.3`. Removing the staging file leaves the installed program and the original Desktop archive intact.
+Expected output is `install ok installed 1.0.4`. Removing the staging file leaves the installed program and the original Desktop archive intact.
 
 **Alternative with a unique staging directory.** Run in the same terminal. Use this instead of the two fixed-path commands and their cleanup. Stop if creating the directory fails.
 
@@ -1050,7 +1050,7 @@ Expected output is `install ok installed 1.0.3`. Removing the staging file leave
 set -e
 stage=$(mktemp -d /var/tmp/lim-worker.XXXXXXXX)
 chmod 711 "$stage"
-sudo install -m 644 ~/Desktop/LIM-Worker-1.0.3-linux-amd64.deb "$stage/lim-worker.deb"
+sudo install -m 644 ~/Desktop/LIM-Worker-1.0.4-linux-amd64.deb "$stage/lim-worker.deb"
 sudo apt install "$stage/lim-worker.deb"
 dpkg-query -W -f='${Status} ${Version}\n' lim-worker
 sudo rm "$stage/lim-worker.deb"
@@ -1063,11 +1063,11 @@ The parentheses run these commands in a subshell. With `set -e`, a failed step s
 **Direct installation** also works when APT can access the original path. Choose one command. The second assumes the terminal is already in the folder containing the package.
 
 ```bash
-sudo apt install ~/Desktop/LIM-Worker-1.0.3-linux-amd64.deb
+sudo apt install ~/Desktop/LIM-Worker-1.0.4-linux-amd64.deb
 ```
 
 ```bash
-sudo apt install ./LIM-Worker-1.0.3-linux-amd64.deb
+sudo apt install ./LIM-Worker-1.0.4-linux-amd64.deb
 ```
 
 #### Understanding APT output
@@ -1101,8 +1101,8 @@ Keep `~/.lim-worker` to retain the local identity, pairing and settings. Clear a
 **Portable alternative** — The x86-64 AppImage still needs compatible host GTK, WebKitGTK 4.1, Ayatana AppIndicator and FUSE support. Use the .deb where available. Do not enable login launch from a temporary mount. To try the AppImage from its folder, run each line and press Enter.
 
 ```bash
-chmod +x LIM-Worker-1.0.3-linux-x86_64.AppImage
-./LIM-Worker-1.0.3-linux-x86_64.AppImage
+chmod +x LIM-Worker-1.0.4-linux-x86_64.AppImage
+./LIM-Worker-1.0.4-linux-x86_64.AppImage
 ```
 
 The first line grants your account permission to execute this file. The second launches the program directly. For subsequent launches use the second line or open the executable from the file manager. Keep it in a stable location if enabling startup at login. To remove it, disable automatic launch, quit and remove the AppImage file. APT does not manage this copy.
@@ -1111,9 +1111,9 @@ The first line grants your account permission to execute this file. The second l
 
 For a Mac with Harness, follow [Connect two Macs with Harness and LIM](#connect-two-macs-with-harness-and-lim).
 
-**Mac without Harness.** Use `LIM-Worker-1.0.3-mac-arm64.dmg`. Copy LIM Worker into Applications before running it. The standalone Mac app has no publisher certificate or notarization. macOS may require approval in Privacy & Security. Only approve a verified copy. Avoid running two worker instances on the same host.
+**Mac without Harness.** Use `LIM-Worker-1.0.4-mac-arm64.dmg`. Copy LIM Worker into Applications before running it. The standalone Mac app has no publisher certificate or notarization. macOS may require approval in Privacy & Security. Only approve a verified copy. Avoid running two worker instances on the same host.
 
-Run `LIM-Worker-1.0.3-windows-x64.exe` on 64-bit Windows 10 or 11. The installer targets the current user. The desktop application uses the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Install the Evergreen x64 runtime if absent. The loader DLL is included. The installer is unsigned. The release workflow checks installation and RPC pairing on Windows Server 2022. The portable ZIP needs its complete runtime directory and WebView2 loader. Verify its origin before opening it. Launch **LIM Worker** from Start. Allow private network access only. Do not allow public networks. To uninstall, quit and use Installed apps.
+Run `LIM-Worker-1.0.4-windows-x64.exe` on 64-bit Windows 10 or 11. The installer targets the current user. The desktop application uses the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Install the Evergreen x64 runtime if absent. The loader DLL is included. The installer is unsigned. The release workflow checks installation and RPC pairing on Windows Server 2022. The portable ZIP needs its complete runtime directory and WebView2 loader. Verify its origin before opening it. Launch **LIM Worker** from Start. Allow private network access only. Do not allow public networks. To uninstall, quit and use Installed apps.
 
 ### Pairing
 
@@ -1155,7 +1155,7 @@ The standalone Linux and Windows packages include a CPU backend. The Mac app inc
 
 #### How Automatic plans a load
 
-At each launch Automatic checks the selected protocol, worker availability and reported devices. With Worker 1.0.3 it uploads three 512 KiB samples per lease over the authenticated control channel. The median of the three rates reduces the effect of an outlier. It is not a continuous bandwidth test. Manual selection and Advanced skip this probe.
+At each launch Automatic checks the selected protocol, worker availability and reported devices. With Worker 1.0.4 it uploads three 512 KiB samples per lease over the authenticated control channel. The median of the three rates reduces the effect of an outlier. It is not a continuous bandwidth test. Manual selection and Advanced skip this probe.
 
 Automatic uses relative weights for layer splitting. A CPU score reflects the reported logical processor count. Accelerators receive a higher starting score. The score is adjusted for link speed, high CPU load when known, and memory headroom. It is a heuristic, not a measured compute benchmark. RAM is counted once per host and shared across its offered devices. The planner leaves the larger of 1 GiB or 15% of system RAM as a reserve on the worker, and normally budgets up to 70% of the Mac’s physical memory for local weights. When a GGUF exceeds that local budget, it increases remote allocation if sufficient capacity is reported. The file size includes recognized multi-part GGUF shards. KV cache, runtime buffers, other applications and indivisible layers can still cause out-of-memory errors.
 
@@ -1218,7 +1218,7 @@ The per-engine planning figure uses the active or selected model, falling back t
 
 | What you see | Next check |
 | --- | --- |
-| Update Worker | Quit the old process and install Worker 1.0.3 or LIM 6.2.0. Verify the runtime line and refresh status. |
+| Update Worker | Quit the old process and install Worker 1.0.4 or LIM 6.2.0. Verify the runtime line and refresh status. |
 | RPC loading stalled | Check network activity, available memory and the worker process. Reduce remote weights only if the Mac has enough available memory. |
 | Rebuild required | Check that the selected build includes both binaries and the protocol marker. Build from compatible sources. |
 | No devices found | Start sharing first. Check private IPv4, local network permissions, guest isolation, VPN and firewall. Try Pair by IP. |
@@ -1263,7 +1263,7 @@ We also thank the teams behind [MLX](https://github.com/ml-explore/mlx) and [ggm
 
 **LM Studio** is separately installed and subject to its [own terms](https://lmstudio.ai/app-terms). LIM uses the public CLI and local HTTP API for model management. The separate EXO identification step described under Model Library can compare user-owned weight files in the default models folder, read-only. No LM Studio application, runtime or library is redistributed.
 
-**Standalone Worker 1.0.3** is a separate application. See [Worker distribution](WORKER-AUDIT.md) for runtime components, license locations and verification scope.
+**Standalone Worker 1.0.4** is a separate application. See [Worker distribution](WORKER-AUDIT.md) for runtime components, license locations and verification scope.
 
 The LIM archive contains plugin code, UI assets, tests, documentation and bundled RPC support. The source package includes [third-party notices for bundled RPC dependencies](drivers/RPC-NOTICES.txt). Keep that file with the code. External engines, applications, models and drafts have separate terms. Check the exact upstream revision and model card before redistributing any of them. Acknowledgements do not grant rights to redistribute those artifacts.
 

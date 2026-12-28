@@ -1,6 +1,6 @@
 [LIM home](../README.md) / [Distributed inference](../docs/DISTRIBUTED-INFERENCE.md) / Worker
 
-# LIM Worker 1.0.3
+# LIM Worker 1.0.4
 
 Offer a computer to a paired llama.cpp RPC coordinator in Local Inference Manager. The Worker has its own tray application. No DeepSeek Harness installation, model download or cloud account is required on a donor.
 
@@ -14,13 +14,13 @@ Offer a computer to a paired llama.cpp RPC coordinator in Local Inference Manage
 
 ## Installation
 
-[Mac DMG](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/LIM-Worker-1.0.3-mac-arm64.dmg) · [Linux DEB](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/LIM-Worker-1.0.3-linux-amd64.deb) · [Linux AppImage](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/LIM-Worker-1.0.3-linux-x86_64.AppImage) · [Windows installer](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/LIM-Worker-1.0.3-windows-x64.exe) · [Windows ZIP](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/LIM-Worker-1.0.3-windows-x64-portable.zip) · [SHA256SUMS](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/SHA256SUMS)
+[Mac DMG](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/LIM-Worker-1.0.4-mac-arm64.dmg) · [Linux DEB](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/LIM-Worker-1.0.4-linux-amd64.deb) · [Linux AppImage](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/LIM-Worker-1.0.4-linux-x86_64.AppImage) · [Windows installer](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/LIM-Worker-1.0.4-windows-x64.exe) · [Windows ZIP](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/LIM-Worker-1.0.4-windows-x64-portable.zip) · [SHA256SUMS](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/SHA256SUMS)
 
 Quit the previous Worker from its tray menu before upgrading. Closing the window hides it. Stop sharing first if a coordinator is active. Check the SHA256SUMS file before installing. The packages have no publisher signing certificate. A checksum verifies file integrity against a trusted copy of the list.
 
 ### macOS on Apple silicon
 
-Open `LIM-Worker-1.0.3-mac-arm64.dmg`, drag LIM Worker to Applications and launch the installed copy. macOS may require approval for an unnotarized build. If the Mac already has Harness and LIM, you can instead select the built-in Worker role under llama.cpp → Cluster. Do not start both.
+Open `LIM-Worker-1.0.4-mac-arm64.dmg`, drag LIM Worker to Applications and launch the installed copy. macOS may require approval for an unnotarized build. If the Mac already has Harness and LIM, you can instead select the built-in Worker role under llama.cpp → Cluster. Do not start both.
 
 ### Debian, Ubuntu and Linux Mint on x86-64
 
@@ -30,7 +30,7 @@ Save the DEB and SHA256SUMS in the same directory. Open a terminal there. Run th
 sha256sum --ignore-missing -c SHA256SUMS
 stage=$(mktemp -d)
 chmod 755 "$stage"
-sudo install -m 644 ./LIM-Worker-1.0.3-linux-amd64.deb "$stage/lim-worker.deb"
+sudo install -m 644 ./LIM-Worker-1.0.4-linux-amd64.deb "$stage/lim-worker.deb"
 sudo apt install "$stage/lim-worker.deb"
 sudo rm "$stage/lim-worker.deb"
 rmdir "$stage"
@@ -43,17 +43,17 @@ The staging directory gives the apt sandbox access without opening your private 
 Keep the executable in a permanent location before enabling login startup. This is a thin package. It uses host GTK 3, WebKitGTK 4.1, Ayatana AppIndicator, OpenMP and compatible system libraries. The release workflow builds on Ubuntu 24.04. Verify compatible system libraries on your distribution.
 
 ```sh
-chmod +x LIM-Worker-1.0.3-linux-x86_64.AppImage
-./LIM-Worker-1.0.3-linux-x86_64.AppImage
+chmod +x LIM-Worker-1.0.4-linux-x86_64.AppImage
+./LIM-Worker-1.0.4-linux-x86_64.AppImage
 ```
 
-If mounting is unavailable, extract into an empty working directory with `./LIM-Worker-1.0.3-linux-x86_64.AppImage --appimage-extract` and launch `APPDIR="$PWD/squashfs-root" ./squashfs-root/AppRun`. Keep the extracted directory together. Disable login startup before removing the file or directory.
+If mounting is unavailable, extract into an empty working directory with `./LIM-Worker-1.0.4-linux-x86_64.AppImage --appimage-extract` and launch `APPDIR="$PWD/squashfs-root" ./squashfs-root/AppRun`. Keep the extracted directory together. Disable login startup before removing the file or directory.
 
 ### Windows x64
 
-Use Windows 10 or 11 x64 with the Microsoft Edge WebView2 Runtime. Run `LIM-Worker-1.0.3-windows-x64.exe` as the intended user. The NSIS installer installs the 64-bit application. The per-user installation is listed in Installed apps.
+Use Windows 10 or 11 x64 with the Microsoft Edge WebView2 Runtime. Run `LIM-Worker-1.0.4-windows-x64.exe` as the intended user. The NSIS installer installs the 64-bit application. The per-user installation is listed in Installed apps.
 
-Alternatively, extract the complete portable ZIP into a permanent directory and open `lim-worker.exe`. Keep WebView2Loader.dll and runtime beside it. Do not run directly from the ZIP viewer. To check a file, run `Get-FileHash .\\LIM-Worker-1.0.3-windows-x64.exe -Algorithm SHA256` in PowerShell and compare with SHA256SUMS.
+Alternatively, extract the complete portable ZIP into a permanent directory and open `lim-worker.exe`. Keep WebView2Loader.dll and runtime beside it. Do not run directly from the ZIP viewer. To check a file, run `Get-FileHash .\\LIM-Worker-1.0.4-windows-x64.exe -Algorithm SHA256` in PowerShell and compare with SHA256SUMS.
 
 ## Pair a computer
 
@@ -76,3 +76,11 @@ If discovery fails, check local network permissions, multicast DNS, firewall pol
 
 
 [RPC troubleshooting](../plugin/README.md#rpc-troubleshooting) · [Distribution and licenses](../docs/LICENSES.md) · [Back to LIM](../README.md)
+
+## RPC startup diagnostics
+
+Select **CPU** on a Mac without an accessible GPU. The bundled server bypasses Metal registration only for this explicit selection. Automatic selection still uses the normal backend discovery path. A custom executable must support the requested device itself.
+
+Sharing starts after the server reports its protocol and devices and accepts a local TCP connection. The Worker waits up to 30 seconds locally or 60 seconds in CI. If only one of these checks succeeds, it allows up to 15 more seconds. Successful starts return immediately. An early exit reports the exit code or signal. A timeout reports TCP status, requested and detected devices, protocol and reported free/total memory in MiB. CPU backends may report physical capacity as free memory. This is not a measurement of idle RAM.
+
+If TCP is open but the inventory is missing, check the selected runtime and try the bundled executable. If the device differs, check the IDs before retrying. Never expose the raw RPC port.

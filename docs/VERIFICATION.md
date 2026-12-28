@@ -2,14 +2,14 @@
 
 # Verification and limits
 
-**Local Inference Manager 6.2.0 · LIM Worker 1.0.3** · [Release files](https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.2.0) · [Release workflow](https://github.com/carmelosammarco/Local-Inference-Manager/actions/workflows/release.yml)
+**Local Inference Manager 6.2.0 · LIM Worker 1.0.4** · [Release files](https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.2.0) · [Release workflow](https://github.com/carmelosammarco/Local-Inference-Manager/actions/workflows/release.yml)
 
 ## What is checked
 
 | Component | Evidence | Scope |
 |---|---|---|
 | Plugin | Node regression tests, 7 Python tests, 30 loopback cases and a separate Colibrì gateway isolation check | Request handling and integration behavior with test fixtures |
-| Worker | Archive checks, isolated startup, status, shutdown and protocol tests | Local pairing, exclusive access, busy state and release after disconnect |
+| Worker | Archive checks, isolated startup, inventory parsing, RPC HELLO, status and shutdown | Local pairing, exclusive access, busy state and release after disconnect |
 | Distribution | [Build jobs](../.github/workflows/worker.yml) on macOS, Ubuntu and Windows | Native packaging, including a Windows installation check |
 | Dependencies | [Audit](../.github/workflows/audit.yml) and [license inventory](LICENSES.md) | Locked versions, bundled notices and source materials |
 

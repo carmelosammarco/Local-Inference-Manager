@@ -14,8 +14,8 @@ jobs:
       run:
         working-directory: worker
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '26'
       - run: |
@@ -27,7 +27,7 @@ jobs:
           cmp LICENSE ../plugin/LICENSE
           test -s ../plugin/NOTICE
           test -s ../NOTICE
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: license-review
           path: |

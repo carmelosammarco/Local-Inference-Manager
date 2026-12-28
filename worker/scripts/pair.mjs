@@ -4,6 +4,32 @@ import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {setTimeout as delay} from 'node:timers/promises'
 import assert from 'node:assert/strict'
+import {createConnection} from 'node:net'
+import {once} from 'node:events'
+
+// Wire-level smoke test for the pinned GGML protocol. No network exposure.
+async function verifyHello(server) {
+ const socket=createConnection(server.raw,'127.0.0.1')
+ const timer=setTimeout(()=>socket.destroy(Error('RPC HELLO timed out')),5000)
+ try {
+  await once(socket,'connect')
+  const request=Buffer.alloc(1+8+24)
+  request[0]=14 // HELLO, 24 bytes of TCP-only transport capabilities
+  request.writeBigUInt64LE(24n,1)
+  socket.write(request)
+  let frame=Buffer.alloc(0)
+  for await (const chunk of socket) {
+   frame=Buffer.concat([frame,chunk])
+   if(frame.length<8)continue
+   assert.equal(frame.readBigUInt64LE(),28n)
+   if(frame.length<36)continue
+   assert.equal([...frame.subarray(8,11)].join('.'),server.version)
+   console.log('RPC HELLO OK',server.version)
+   return
+  }
+  throw Error('RPC closed before HELLO response')
+ } finally {clearTimeout(timer);socket.destroy()}
+}
 const runtime=resolve(process.argv[2]||'runtime')
 const {Cluster}=await import(pathToFileURL(join(runtime,'rpc.js')))
 const {Cluster:Coordinator}=await import(pathToFileURL(resolve(process.argv[3]||join(runtime,'rpc.js'))))
@@ -15,6 +41,8 @@ const server=new Cluster(dir('worker')),client=new Coordinator(dir('coordinator'
 try {
  await server.start(join(runtime,process.platform==='win32'?'ggml-rpc-server.exe':'ggml-rpc-server'),device,'127.0.0.1',0)
  if(device)assert.deepEqual(server.devices.map(d=>d.id),device.split(','))
+ console.log('RPC ready',server.devices.map(({id,total,free})=>({id,totalMiB:total,freeMiB:free})))
+ await verifyHello(server)
  server.open()
  await client.pair('127.0.0.1',server.server.address().port)
  const code=server.pending.code

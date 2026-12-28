@@ -1,3 +1,4 @@
+import {prepareNative} from '../runtime/prepare-native.mjs'
 import {execFileSync} from 'node:child_process'
 import {existsSync,readFileSync,copyFileSync,chmodSync,mkdirSync,cpSync,readdirSync,mkdtempSync,writeFileSync} from 'node:fs'
 import {join,resolve,dirname,basename} from 'node:path'
@@ -23,6 +24,7 @@ run(node,['scripts/notices.mjs'])
 // Git Bash's GNU tar interprets drive-prefixed archives as remote hosts.
 const tar=win?join(process.env.SystemRoot,'System32','tar.exe'):'tar'
 run(tar,['-xzf','runtime/backend.tar.gz','-C',native])
+prepareNative(native)
 const build=join(native,'build')
 run('cmake',['-S',native,'-B',build,'-DCMAKE_BUILD_TYPE=Release','-DGGML_NATIVE=OFF','-DGGML_METAL='+(mac?'ON':'OFF'),...(mac?['-DGGML_METAL_EMBED_LIBRARY=ON']:[])])
 run('cmake',['--build',build,'--config','Release','--target','ggml-rpc-server','--parallel','4'])

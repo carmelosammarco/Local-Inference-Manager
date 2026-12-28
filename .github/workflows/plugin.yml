@@ -14,8 +14,8 @@ jobs:
       run:
         working-directory: plugin
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
         with:
           node-version: '26'
       - run: |
@@ -27,7 +27,7 @@ jobs:
           v=$(node -p "require('./package.json').version")
           file=$(npm pack --silent --offline --ignore-scripts)
           mv "$file" "local-inference-manager-$v.tgz"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: plugin
           path: plugin/*.tgz

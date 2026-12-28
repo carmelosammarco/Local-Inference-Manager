@@ -18,3 +18,4 @@ try{
  assert.ok(!state.sharing&&!end.sharing&&!end.failure)
  console.log('Version, source archive, syntax and isolated Worker startup/status/quit OK')
 }finally{rmSync(home,{recursive:true,force:true})}
+run(process.execPath,['scripts/startup.mjs'],{stdio:'inherit'})

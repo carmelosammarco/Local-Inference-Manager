@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <strong>LIM 6.2.0</strong> &nbsp; · &nbsp; Worker 1.0.3 &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">Apache 2.0</a>
+  <strong>LIM 6.2.0</strong> &nbsp; · &nbsp; Worker 1.0.4 &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">Apache 2.0</a>
 </p>
 
 **Local Inference Manager (LIM)** runs local models inside [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) on Apple silicon. Pick an engine and a model in chat, decide which tools the model can see, and keep the conversation when you switch engines.
@@ -28,7 +28,7 @@
 |---|---|
 | **Mac with DeepSeek Harness** | [Download the LIM 6.2.0 plugin](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/local-inference-manager-6.2.0.tgz). Keep the TGZ compressed. |
 | **Another Mac with Harness and LIM** | Use the built-in [Worker only role](plugin/README.md#connect-two-macs-with-harness-and-lim) for llama.cpp RPC. |
-| **Another computer without Harness** | [Choose a LIM Worker 1.0.3 package](worker/README.md#installation) for Apple silicon, Linux x86-64 or Windows x64. |
+| **Another computer without Harness** | [Choose a LIM Worker 1.0.4 package](worker/README.md#installation) for Apple silicon, Linux x86-64 or Windows x64. |
 
 **For a single Mac, install the plugin and choose one engine.** You can skip LIM Worker. The plugin contains neither engines nor model weights.
 

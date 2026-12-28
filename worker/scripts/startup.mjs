@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict'
+import { rpcStartup } from '../runtime/rpc.js'
+
+const cpu = rpcStartup('CPU')
+const read = cpu.reader()
+read('private/path/never-log-this\n' + 'x'.repeat(32000) + '\nLIM_RPC_V')
+assert.equal(cpu.inventory(), undefined)
+assert.doesNotMatch(cpu.report(false), /private|never-log/)
+read('1 12.0.0 0 1 CPU 8192 0\r\n')
+assert.deepEqual(cpu.inventory(), {version:'12.0.0',devices:[{id:'CPU',name:'CPU',total:8192,free:0}]})
+assert.match(cpu.report(true), /TCP=open.*CPU 0\/8192/)
+const legacy = rpcStartup('CPU')
+legacy.reader()('Starting RPC server v12.0.0\n  CPU:  (1024 MiB, 100 MiB free)\n')
+assert.equal(legacy.inventory().devices[0].name, 'CPU')
+const multi = rpcStartup('MTL0,CPU')
+const stderr = multi.reader(), stdout = multi.reader()
+stderr('RPC protocol version: 12.0.0\n MTL0: Apple ')
+stdout('unrelated\n')
+stderr('GPU ( 4096 MiB, 1024 MiB free )\n')
+assert.equal(multi.inventory(), undefined)
+stderr('CPU: Processor (8192 MiB, 512 MiB free)\n')
+assert.equal(multi.inventory().devices[0].name, 'Apple GPU')
+const structured = rpcStartup()
+structured.reader()('LIM_RPC_V1 12.0.0 0 2 CPU 1000 500\n')
+assert.equal(structured.inventory(), undefined)
+structured.reader()('LIM_RPC_V1 12.0.0 1 2 MTL0 1000 600\n')
+assert.equal(structured.inventory().devices.length, 2)
+for (const row of ['0 1 MTL0 100 50','0 1 CPU 0 0','0 9 CPU 100 10','1 1 CPU 100 10']) {
+  const invalid = rpcStartup('CPU')
+  assert.throws(() => {
+    invalid.reader()('LIM_RPC_V1 12.0.0 '+row+'\n')
+    invalid.inventory()
+  }, /Invalid RPC|RPC device mismatch/)
+}
+console.log('RPC startup metadata, buffered logs, legacy devices and error handling OK')

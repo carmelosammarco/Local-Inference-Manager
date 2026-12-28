@@ -1,3 +1,4 @@
+import {prepareNative} from './prepare-native.mjs'
 import {Cluster} from './rpc.js'
 import {createInterface} from 'node:readline'
 import {join,dirname,isAbsolute} from 'node:path'
@@ -50,6 +51,7 @@ async function compile(backend){
  try{
  build='Preparing '+backend+'…'
  await step('tar',['-xzf',join(base,'backend.tar.gz')])
+ prepareNative(out)
  await step('cmake',['-S',out,'-B',dest,'-DCMAKE_BUILD_TYPE=Release','-DGGML_METAL='+(backend==='METAL'?'ON':'OFF'),...(['CPU','METAL'].includes(backend)?[]:['-DGGML_'+backend+'=ON'])])
  build='Compiling '+backend+'…'
  await step('cmake',['--build',dest,'--config','Release','--target','ggml-rpc-server','--parallel','4'])
@@ -80,7 +82,7 @@ async function command(x){
  else if(x.op==='approve')cluster.resolve(x.code,true)
  else if(x.op==='forget')cluster.forget(x.id)
  else if(x.op==='build'&&!job&&!cluster.server)void compile(x.backend)
- return {...cluster.view(),cfg,cpu,gpu,platform:platform()+' · '+arch()+' · Runtime 1.0.3',build,building:!!job,warning}
+ return {...cluster.view(),cfg,cpu,gpu,platform:platform()+' · '+arch()+' · Runtime 1.0.4',build,building:!!job,warning}
 }
 if(cfg.share)await start().catch(e=>{warning=e.message})
 const reader=createInterface({input:process.stdin})
