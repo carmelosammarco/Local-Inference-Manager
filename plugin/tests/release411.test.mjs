@@ -86,7 +86,8 @@ test('411 CPU round trip retains Metal cache and independent model settings', as
   if (!model.canSelectMetal || process.env.COLI_METAL === '0') return t.skip('Requires Apple Silicon Metal')
   e.cfg.selected = model.path
   const cache = Math.min(4, Math.floor(expertMax / 1024))
-  if (cache < 2) return t.skip('No fixed GPU cache size fits')
+  const settings = cache >= 2 ? { metalCache: cache } : { metalCache: 1, metalMiB: 512 }
+  const bytes = (settings.metalMiB ?? cache * 1024) * 2 ** 20
   const other = e.models[2].path
   e.cfg.profiles[other] = { ctx: 8192, compute: 1, mtpMode: 1, mtpDepth: 3 }
   for (const compute of [2, 1, 0, 2]) {
@@ -94,7 +95,7 @@ test('411 CPU round trip retains Metal cache and independent model settings', as
       ram: 16,
       ctx: 32768,
       compute,
-      metalCache: cache,
+      ...settings,
       mtpMode: 1,
       kvMode: 1,
       kvTrace: 0,
@@ -108,7 +109,7 @@ test('411 CPU round trip retains Metal cache and independent model settings', as
     const experts = expertEnv(model, values, env)
     assert.equal(
       experts.QWEN_EXPERT_CACHE_BYTES,
-      compute === 2 && !override() ? String(cache * 2 ** 30) : undefined,
+      compute === 2 && !override() ? String(bytes) : undefined,
     )
   }
 })

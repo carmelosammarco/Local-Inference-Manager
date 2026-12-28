@@ -505,3 +505,16 @@ test('411 other adapters show only applicable compute, KV, MTP and expert settin
   state.snapshot.computeOverride = true
   assert.match(render(), /COLI_ENGINE/)
 })
+test('Metal cache controls respect the current machine, including small hosts', () => {
+  for (const [memory, limit, initial] of [[7,1792,512],[8,2048,512],[16,4096,1024],[32,8192,2048]]) {
+    const state=panel(), s=state.snapshot
+    Object.assign(s.models[0],{arch:'qwen36',canSelectMetal:true})
+    Object.assign(s,{metalReady:true,expertMax:limit,hardware:{...s.hardware,memory}})
+    s.cfg.profiles['/demo']={compute:2}
+    const buttons=()=>state.render('Models').buttons
+    buttons().find(b=>b.kids[0]==='Profile →').props.onClick()
+    for(const n of [2,3,4]) assert.equal(buttons().some(b=>b.kids[0]===n+' GiB'), n*1024<=limit)
+    buttons().find(b=>b.kids[0]==='Custom').props.onClick()
+    assert.equal(state.draft.values.metalMiB,initial)
+  }
+})

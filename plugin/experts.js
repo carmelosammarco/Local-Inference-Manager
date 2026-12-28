@@ -250,6 +250,8 @@ export async function compareExperts(e, body, signal, measure = sample) {
   )
     throw Error('The engine limit is lower than the selected test.')
   const options = sizes(expertMax, budget(p))
+  // Keep the native baseline comparable even below the first 2 GiB preset.
+  if (options.length === 1 && expertMax >= 512) options.push(expertMax >= 1024 ? 1024 : 512)
   if (options.length < 2) throw Error('Insufficient memory for a comparison.')
   const report = (e.expertReport = {
     id: e.id,

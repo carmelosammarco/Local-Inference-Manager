@@ -214,6 +214,8 @@ for (const [level, n, rounds] of [
         },
       )
       const r = e.expertReport
+      assert.equal(r.options[0], 0)
+      assert.ok(r.options.length >= 2)
       assert.equal(r.done, rounds * r.options.length)
       assert.ok(r.restored)
       assert.equal(r.rows[0].runs, rounds)
@@ -226,7 +228,7 @@ for (const [level, n, rounds] of [
   )
 }
 test('deep mode exercises streaming, short and full token limits with no user prompt or tools', async (t) => {
-  const cfg = { selected: a.path, profiles: { [a.path]: { compute: 2 } } }
+  const cfg = { selected: a.path, profiles: { [a.path]: { compute: 2, metalCache: 1, metalMiB: 512 } } }
   const e = {
     cfg,
     running: cfg,

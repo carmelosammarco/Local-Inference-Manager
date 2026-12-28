@@ -2,7 +2,7 @@
 import { isDeepStrictEqual } from 'node:util'
 import { setTimeout as delay } from 'node:timers/promises'
 import { canMtp, overrideMtp, pressure } from './mtp.js'
-import { override, request, strategies, budget } from './experts.js'
+import { override, request, strategies, budget, sizes, expertMax } from './experts.js'
 import { measure } from './performance.js'
 import { measureResources } from './monitor.js'
 import { exported } from './profiles.js'
@@ -22,8 +22,11 @@ export function candidates(m, p, metal, external = overrideMtp() || override()) 
     delete cpu.metalCache
     delete cpu.metalMiB
     if (p.compute !== 1) items.push({ name: 'CPU only', p: cpu })
-    for (const size of [0, 2, 3, 4]) {
-      if (p.compute === 2 && budget(p) === size * 1024) continue
+    // Keep the native option and only offer presets this Mac can validate.
+    const currentMiB = p.compute === 2 ? budget(p) : null
+    for (const mib of sizes(expertMax)) {
+      if (currentMiB === mib) continue
+      const size = mib / 1024
       const gpu = { ...p, compute: 2, metalCache: size }
       delete gpu.metalMiB
       delete gpu.mtpDepth

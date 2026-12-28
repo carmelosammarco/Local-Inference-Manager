@@ -218,3 +218,16 @@ test('a progress poll never attributes the previous allocation to the next load'
  delete state.expertTrial
  assert.equal(poll(),undefined)
 })
+test('one memory snapshot drives Auto, trial selection and validation across Macs',()=>{
+  const weights={...model,bytes:28*GiB}
+  for(const [gb,target] of [[4,1024],[7,1536],[8,2048],[12,3072],[16,4096],[24,6144],[32,5120],[48,undefined],[64,undefined],[128,undefined]]){
+    const plans=candidates({ctx:8192},weights,caps,gb*GiB)
+    assert.equal(plans[0].target,target,gb+' GiB')
+    if(target==null)assert.match(plans[0].name,/Native planner/)
+    const eligible=plans.filter(x=>gb>28||x.target<=gb*256)
+    assert.ok(eligible.length>=2)
+    const launches=plans.map(x=>planExperts(x.profile,weights,caps,false,gb*GiB).args.join(' '))
+    assert.equal(new Set(launches).size,plans.length)
+    for(const x of plans)if(x.target!=null)assert.ok(x.target<=budget(gb*GiB,8192))
+  }
+})

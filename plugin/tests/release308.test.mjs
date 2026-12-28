@@ -4,14 +4,14 @@ import { Engine, args, profile } from '../engine.js'
 import { expertEnv, expertMax, allocation, budget, sizes, recommend, compareExperts } from '../experts.js'
 const metal = { COLI_METAL: '1' },
   q = { arch: 'qwen36', path: '/test', id: 'local' }
-const p = { compute: 2, metalCache: 1, metalMiB: 1792 }
+const p = { compute: 2, metalCache: 1, metalMiB: 768 }
 const ctrl = () => new AbortController()
 test('native is implicit, custom sizes use binary MiB and never become CLI arguments', () => {
   assert.equal(budget({}), 0)
   assert.deepEqual(expertEnv(q, { compute: 2 }, metal), {})
   const cfg = { profiles: { x: p }, selected: 'x', port: 123, id: 'local' }
   assert.deepEqual(args('/c', cfg), args('/c', { ...cfg, profiles: { x: {} } }))
-  assert.deepEqual(profile({ metalCache: '1', metalMiB: '1792' }), { metalCache: 1, metalMiB: 1792 })
+  assert.deepEqual(profile({ metalCache: '1', metalMiB: '768' }), { metalCache: 1, metalMiB: 768 })
   for (const invalid of [
     { metalMiB: 511 },
     { metalMiB: expertMax + 1 },
@@ -31,7 +31,7 @@ test('overrides stay private to active qwen36 MoE Metal and trials can force nat
   const prev = process.env[key]
   try {
     delete process.env[key]
-    assert.equal(expertEnv(q, p, metal)[key], String(1792 * 2 ** 20))
+    assert.equal(expertEnv(q, p, metal)[key], String(p.metalMiB * 2 ** 20))
     assert.deepEqual(expertEnv(q, p, metal, 0), {})
     assert.deepEqual(expertEnv(q, p, {}), {})
     assert.deepEqual(expertEnv(q, p, { COLI_METAL: '0' }), {})

@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { expertMax, budget } from '../experts.js'
 import { candidates, rank, suggestion, tune } from '../tune.js'
 import { metrics } from '../mode.js'
 import { warning, counters } from '../monitor.js'
@@ -86,16 +87,17 @@ test('312 unsupported architectures and external overrides keep their profile', 
   assert.equal(candidates(m, {}, true, true).length, 1)
   const rows = candidates(
     { ...m, dense: false, canSelectMetal: true },
-    { compute: 2, metalCache: 3 },
+    { compute: 2, metalCache: 1, metalMiB: 512 },
     true,
     false,
   )
+  for (const row of rows) assert.ok(budget(row.p) <= expertMax)
   assert.deepEqual(
     rows
       .filter((x) => x.p.compute === 2)
       .map((x) => x.p.metalCache)
       .sort(),
-    [0, 2, 3, 4],
+    [0, 1, 2, 3, 4].filter(size => size <= 1 || size * 1024 <= expertMax),
   )
 })
 test('312 incomparable generations excluded and missing footprint cannot win eco', () => {

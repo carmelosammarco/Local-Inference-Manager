@@ -4592,7 +4592,7 @@ window.__ModuleLoader__.load({
           recent.rows.find((r) => r.mib === (picked === 1 ? custom : picked * 1024))
         const choose = (n) => {
           const next = { ...values, metalCache: n }
-          if (n === 1 && !next.metalMiB) next.metalMiB = Math.min(limit, Math.round(hardware.memory * 64))
+          if (n === 1 && !next.metalMiB) next.metalMiB = Math.min(limit, Math.max(512, Math.round(hardware.memory * 64)))
           if (n !== 1) delete next.metalMiB
           change({ values: next })
         }

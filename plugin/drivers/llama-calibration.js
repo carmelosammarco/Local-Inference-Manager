@@ -13,14 +13,29 @@ export function candidates(saved,m,c,ram=totalmem()){
     if(size<=ceiling)options.push({moeMode:'custom',moeMiB:size})
   }
   const seen=new Set()
-  return options.flatMap(choice=>{
+  const plans=options.flatMap(choice=>{
     const profile={...base,...choice}
-    const {args,target,strategy}=planExperts(profile,m,c)
+    const {args,target,strategy}=planExperts(profile,m,c,false,ram)
     const key=args.join(' ')
     if(seen.has(key))return []
     seen.add(key)
     return [{profile,choice,target,name:strategy+(target!=null?' · '+target+' MiB':'')}]
   })
+  // On smaller hosts Auto can equal the only safe preset. Compare downwards
+  // instead of increasing the cap or measuring the same launch twice.
+  const limit=trialLimit(m,ram)
+  const baseline=plans[0]?.target
+  if(baseline>=1024 && plans.filter(x=>x.target<=limit).length===1){
+    const moeMiB=baseline>=2048?1024:512
+    const choice={moeMode:'custom',moeMiB}
+    const profile={...base,...choice}
+    const {args,target,strategy}=planExperts(profile,m,c,false,ram)
+    if(!seen.has(args.join(' ')))plans.splice(1,0,{profile,choice,target,name:strategy+' · '+target+' MiB'})
+  }
+  return plans
+}
+function trialLimit(model,ram){
+  return model.bytes>=ram?Math.floor(ram/2**20/4):Infinity
 }
 async function measure(r,id,signal){
   const {generate}=await import('../local-wire.js')
@@ -60,7 +75,7 @@ export async function calibrate(manager,r,id,probe=measure,read=systemMemory,ram
   let unsafe=false, current, complete=false
   const baseline=list[0].target||0
   // Leave room for non-expert weights when the GGUF alone exceeds physical RAM.
-  const ceiling=model.bytes>=ram?Math.floor(ram/2**20/4):Infinity
+  const ceiling=trialLimit(model,ram)
   function report(){
     const safe=rows.filter(x=>!x.reason)
     const best=complete&&safe.length>=2?safe.reduce((a,x)=>!a||x.ms<a.ms*.97?x:a,null):null
