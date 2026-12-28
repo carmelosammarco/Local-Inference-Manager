@@ -2,6 +2,10 @@
 
 # Memory and performance
 
+## Expert weights or chat history?
+
+For a large local llama.cpp MoE model, open [Expert memory](engines/LLAMA-CPP.md#expert-memory). Test the same context and KV precision before comparing cache budgets. Look at first-token delay and full response time together. **Optimize for this Mac** runs only when requested. A direct SSD reader fetches model weights and does not restore your chat.
+
 ## Identify the slow part
 
 | Symptom | First check | Change one thing |

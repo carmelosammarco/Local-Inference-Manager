@@ -6,8 +6,8 @@ You need DeepSeek Harness on an Apple silicon Mac, one compatible engine and one
 
 ## Install the plugin
 
-1. Download [local-inference-manager-6.1.3.tgz](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/local-inference-manager-6.1.3.tgz) and [SHA256SUMS](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/SHA256SUMS). The GitHub source archives are for development.
-2. In the download directory, run `shasum -a 256 local-inference-manager-6.1.3.tgz` and compare the value with the matching line.
+1. Download [local-inference-manager-6.2.0.tgz](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/local-inference-manager-6.2.0.tgz) and [SHA256SUMS](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/SHA256SUMS). The GitHub source archives are for development.
+2. In the download directory, run `shasum -a 256 local-inference-manager-6.2.0.tgz` and compare the value with the matching line.
 3. In **Harness → Plugins**, install the compressed TGZ, enable one copy of LIM and restart if prompted. Open **Settings → Local Inference Manager**.
 
 Choose **one** of the two setup paths below. Once your engine can see a model, continue to [First conversation](#first-conversation).

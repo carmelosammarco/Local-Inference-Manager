@@ -41,7 +41,9 @@
                 name: '@deepseek-ai/dsh-compaction-basic'
                 config:
                   auto: true
+                  # Fallback for a switch before per-model policies are installed.
                   thresholdRatio: 0.875
+                  minSummaryTokens: 96
                   headroomTokens: 0
                   retainRatio: 0.16
                   maxTokens: 1024

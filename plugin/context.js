@@ -44,7 +44,9 @@ export function budgets(engine, info) {
   return limits
 }
 export function threshold(capacity, output = 0) {
-  return Math.max(0, Math.min(Math.floor(capacity * 0.875), capacity - output))
+  // Harness keeps one quarter of the remaining window as a safety margin.
+  const room = Math.ceil(Math.min(1024, summaryCap(capacity)) * 4 / 3)
+  return Math.max(0, Math.min(Math.floor(capacity * 0.875), capacity - Math.max(room, output)))
 }
 // Only the compaction service owned by the isolated Colibrì-mode mount is eligible.
 // Frozen snapshots let concurrent agents share the preset without changing a global service.
@@ -100,6 +102,7 @@ export function localPolicies(liveLimits, dependencies, options) {
           headroomTokens: declared - capacity,
           thresholdRatio: Math.min(0.875, (target + 0.25) / declared),
           retainRatio: Math.min(0.16, (Math.max(1, capacity - reserve) * 0.16) / declared),
+          minSummaryTokens: Math.min(1024, summaryCap(capacity)),
           maxTokens: summaryCap(capacity),
         }),
       )

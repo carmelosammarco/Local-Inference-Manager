@@ -102,9 +102,9 @@ function composer(snapshot,load=async()=>({groups:[]}),getSnapshot=()=>({groups:
   actions.push(body.action)
   return {ok:true,json:async()=>respond(body)}
  }})
- function draw(local=true){
+ function draw(local=true,lastUsed){
   cursor=ref=0
-  const wrapper=chip({sessionId:'session',useSessions:f=>f({byId:{session:{projectionValues:{agentPreset:local?'colibri-mode':'standard'}}}}),
+  const wrapper=chip({sessionId:'session',useSessions:f=>f({byId:{session:{projectionValues:{modelSelection:{lastUsed},agentPreset:local?'colibri-mode':'standard'}}}}),
    getDirectory:()=>({load,store:{getSnapshot}})})
   const root=wrapper.tag(wrapper.props)
   const buttons=[],texts=[]
@@ -280,4 +280,14 @@ test('Dashboard only forwards the originating chat for EXO join',async()=>{
  await render().run('start','omlx')
  assert.deepEqual(requests.map(r=>r.dashboardChat),['origin',undefined,undefined])
  assert.ok(requests.every(r=>r.sessionId===undefined))
+})
+test('LIM distinguishes the resident model from the last accepted Harness turn',()=>{
+ for(const key of [...catalog.map(r=>r.key),'splash']){
+  const current={key,name:key,provider:key,live:true,id:'new',modelIds:['new'],known:true,hasModels:true}
+  const choice={provider:key,model:'new'}
+  const {draw}=composer({active:key,rows:[current],choice})
+  assert.match(draw(true,{provider:key,model:'old'}).texts.join(' '),/Next turn/)
+  assert.doesNotMatch(draw(true,choice).texts.join(' '),/Next turn/)
+  assert.equal(draw(false,choice).root,null)
+ }
 })

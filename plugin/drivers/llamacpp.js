@@ -1,4 +1,7 @@
-import {ggufInfo,supportsGGUF} from './model-files.js'
+import {systemMemory} from '../health.js'
+import {inspectExperts} from './gguf-experts.js'
+import {expertFields,validateExperts,capabilities,planExperts,observeExperts} from './llama-experts.js'
+import {supportsGGUF} from './model-files.js'
 import {inspectLayers} from './rpc-layout.js'
 import {protocol} from './rpc.js'
 import {llamaCache} from './llama-cache.js'
@@ -16,10 +19,12 @@ export const definition = {
   needsRoot: true,
   note: 'Select the folder with llama-server and the GGUF library.',
   validate(p) {
+    validateExperts(p)
     if(p.storage==='persist'&&(p.diskMin??128)>=p.ctx)throw Error('The minimum prefix must be lower than the context.')
     if(p.flash===false&&p.kv&&p.kv!=='f16')throw Error('To quantize the KV cache use Active Flash Attention or Auto.')
   },
   fields: {
+    ...expertFields,
     storage: ['Conversation cache', ['temp','persist']],
     diskLimit: ['SSD limit · MiB', 128, 65536],
     diskMin: ['Minimum prefix · token', 32, 65536],
@@ -69,19 +74,23 @@ export async function catalog(r) {
       if (!(await hasWeights(file))) continue
       const id = file.slice(r.cfg.root.length).replace(/^\//, '').slice(0, -5)
       const m={id,label:f.name,file,bytes:(await stat(file)).size}
-      if(r.cfg.shared){
-        if(/^mtp[._-]/i.test(f.name)||!await supportsGGUF(r.cfg,(await ggufInfo(file)).arch))continue
-        if(!await transferSize(m).catch(()=>0))continue
-      }
+      m.moe=await inspectExperts(file)
+      if(r.cfg.shared&&(/^mtp[._-]/i.test(f.name)||!await supportsGGUF(r.cfg,m.moe.arch)))continue
+      m.bytes=await transferSize(m).catch(()=>0)
+      if(!m.bytes)continue
+      if(m.moe.context>=512)m.cap=m.moe.context
       out.push(m)
     }
   }
   await visit(r.cfg.root, 2)
   return out
 }
-export async function check(r, p) {
+export async function check(r, p, id) {
   if (p.ubatch && p.batch && p.ubatch > p.batch) throw Error('The micro batch surpasses the batch.')
   const help = await r.cli(['--help'], 10000)
+  r.moeCaps=capabilities(help)
+  const model=r.models?.find(x=>x.id===id)
+  if(model)planExperts(r.moeTrial||p,model,r.moeCaps,r.rpcConfig?.enabled)
   if(r.rpcConfig?.enabled){
     if(r.rpcConfig.role==='worker')throw Error('Worker only. Change role in Cluster before using chat.')
     if(!protocol(r.exe)||!help.includes('--rpc')||!help.includes('--device'))throw Error('Rebuild llama.cpp with RPC in Installation.')
@@ -153,6 +162,12 @@ export async function start(r, loading = () => {}) {
     if (p[k] != null) args.push(v, String(p[k]))
   if (p.flash != null) args.push('-fa', p.flash ? 'on' : 'off')
   if (p.kv&&r.kvFlags!==false) args.push('-ctk', p.kv, '-ctv', p.kv)
+  const localMoE=m.moe?.experts>1&&!r.rpcConfig?.enabled
+  const pressure=localMoE&&p.moeMode!=='standard'?(await systemMemory()).pressure:undefined
+  const {args:extra,env,...settings}=planExperts(r.moeTrial||p,m,r.moeCaps,r.rpcConfig?.enabled,undefined,pressure)
+  args.push(...extra)
+  r.expertTail=''
+  r.expertRun=localMoE?{id:m.id,...settings}:null
   if(r.rpcConfig?.enabled){
     const plan=await r.rpc.connect(r.rpcConfig,protocol(r.exe),name=>{
       r.issue='Lost '+name+'. Verify the last response, then restart. No request was replayed.'
@@ -181,7 +196,7 @@ export async function start(r, loading = () => {}) {
   args.push('--api-key-file', file, ...(r.corsFlags || []))
   try {
     if(r.rpcTopology&&!r.rpc.links)throw Error('Worker disconnected during startup.')
-    await r.spawn(args,r.rpcTopology?{GGML_RPC_NO_RDMA:'1',GGML_RPC_NO_COMM:'1'}:{})
+    await r.spawn(args,r.rpcTopology?{GGML_RPC_NO_RDMA:'1',GGML_RPC_NO_COMM:'1'}:env)
     loading()
     await r.wait('/health')
     const roster = await r.api('/v1/models')
@@ -203,6 +218,7 @@ export async function load(r, id) {
   if (id !== r.requested) throw Error('Restart with the GGUF selected.')
 }
 export function observe(r,text){
+  observeExperts(r,text)
   if(r.profile?.storage!=='persist')return
   const scan=/disk prompt cache [^\r\n]+: (\d+) prompts?,/.exec(text)
   if(scan)r.diskEntries=Number(scan[1])

@@ -311,7 +311,8 @@ export function attachCheckpoint(service, registry, limits, dependencies, option
       const config = {
         ...service.config,
         maxTokens: cap,
-        modelPolicies: service.config.modelPolicies.map((p) => (p === policy ? { ...p, maxTokens: cap } : p)),
+        minSummaryTokens: Math.min(service.config.minSummaryTokens ?? cap, cap),
+        modelPolicies: service.config.modelPolicies.map((p) => (p === policy ? { ...p, maxTokens: cap, minSummaryTokens: Math.min(p.minSummaryTokens ?? cap, cap) } : p)),
       }
       const receiver = Object.create(service, {
         config: { value: config },

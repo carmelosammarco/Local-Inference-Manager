@@ -1,3 +1,4 @@
+import {calibrate} from './drivers/llama-calibration.js'
 import {Protection,fingerprint,modes} from './protection.js'
 import {sessionKey} from './cache.js'
 import {delivery} from './health.js'
@@ -319,7 +320,8 @@ export class Manager {
   list(k) {
     return k === col
       ? this.engine.models.filter((x) => !x.error).map((x) => ({ id: x.id, label: x.label || x.id }))
-      : this.runs[k].models.map(({ id, label, bytes, format, cap, canDisableThinking, thinkingOptions, strata, splash }) => ({
+      : this.runs[k].models.map(({ id, label, bytes, format, cap, canDisableThinking, thinkingOptions, strata, splash, moe }) => ({
+          ...(moe?{moe}:{}),
           ...(strata?{strata}:{}),...(splash?{splash}:{}),
           id,
           label,
@@ -662,7 +664,11 @@ export class Manager {
   }
   // Read every field of a transition in one synchronous pass.
   progressSnapshot() {
-    return {testing:!!this.cancel,stage:this.stage,
+    const trial=this.expertTrial
+    const runtime=this.runs?.llamacpp
+    const activeTrial=trial && trial.measuring && runtime?.moeTrial && runtime.ready && runtime.expertRun?.id===trial.id
+    return {...(trial?{expertTrial:{...trial,actual:activeTrial?runtime.expertRun.actual:undefined}}:{}),
+      testing:!!this.cancel,stage:this.stage,
       phaseKey:this.stage?.startsWith('Verification · ')?this.verifyingKey:this.active,
       rpcProgress:this.loadProgress(),
       stopMs:this.releaseAt!=null&&this.stage?performance.now()-this.releaseAt:undefined}
@@ -751,6 +757,7 @@ export class Manager {
                 ['ollama', 'unsloth'].includes(k) && id && r.thinkingControl?.id === id
                   ? r.thinkingControl
                   : undefined,
+              ...(k==='llamacpp'?{expertRun:r.ready?r.expertRun:null,expertLast:r.expertLast,moeCaps:r.moeCaps,calibration:r.calibration?.exe===r.exe&&r.calibration&&models.some(m=>m.id===r.calibration.id&&m.bytes===r.calibration.bytes)?{...r.calibration,exe:undefined}:null}:{}),
               diskSupport:k==='llamacpp'?r.diskSupport:undefined,
               fields: r ? { ...common, ...d.fields } : null,
               connection:connection(this,k,info),
@@ -1465,7 +1472,7 @@ export class Manager {
     }
     const cfg=this.cfg.rpc
     const manual=['start','restart','switchLocal','joinLocal','join','restoreEngine'].includes(x.action)
-    const slow=manual||x.action==='libraryPrepare'||x.action==='libraryCompare'||x.key==='strata'&&['syncLocal','compareMtpStrata','compare'].includes(x.action)
+    const slow=manual||x.action==='calibrateExperts'||x.action==='libraryPrepare'||x.action==='libraryCompare'||x.key==='strata'&&['syncLocal','compareMtpStrata','compare'].includes(x.action)
     if(!x.background||(!slow&&(x.key!=='llamacpp'||!cfg?.enabled||cfg.role==='worker'||
       !['start','restart','switchLocal','syncLocal'].includes(x.action))))return this.command(x)
     check(!this.launch||this.launch.done,'Another model load is running.')
@@ -2128,6 +2135,12 @@ export class Manager {
         this.message = 'Catalog synchronized with Harness.'
         return
       }
+      if(x.action==='calibrateExperts'){
+        check(k==='llamacpp','Select llama.cpp.')
+        await calibrate(this,r,id)
+        this.message='Calibration complete. Review the results in Models.'
+        return
+      }
       if(x.action==='compareMtpStrata'){
         check(k==='strata'&&id&&r.ready&&r.id===id&&!r.dirty&&this.active===k&&!this.inflight&&!this.agentBusy?.(),'Load the saved Strata model before comparing.')
         check(this.list(k).find(m=>m.id===id)?.strata?.mtp,'No draft layer detected.')
@@ -2241,6 +2254,15 @@ export class Manager {
           'The context exceeds the maximum of the model.',
         )
         if(k==='splash')delete r.cacheInfo
+        if(k==='llamacpp'){
+          const m=r.models.find(item=>item.id===id)
+          if(profile.moeMode==='custom'){
+            check(m?.moe?.experts>1,'Refresh the GGUF catalog and select a confirmed expert model.')
+            check(profile.moeMiB==null||profile.moeMiB<totalmem()/2**20,'Leave room for the rest of the model and macOS.')
+            if(profile.moePlacement==='partial')check(profile.moeLayers<=(m.moe.layers||4096),'Too many CPU expert layers.')
+          }
+          delete r.calibration
+        }
         c.profiles[id] = profile
         this.message = 'Profile saved.'
         if (r.id === id) r.dirty = true

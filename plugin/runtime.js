@@ -166,7 +166,7 @@ export class Runtime {
     if(this.key==='strata')child.stdout.on('data',x=>{if(this.child===child)strata.observe(this,x.toString())})
     this.issue = null
     child.stderr.on('data', (x) => {
-      if(this.child===child&&(this.key==='strata'||this.observing||this.profile?.storage==='persist'))this.driver.observe?.(this,x.toString())
+      if(this.child===child&&(this.key==='strata'||this.expertRun||this.observing||this.profile?.storage==='persist'))this.driver.observe?.(this,x.toString())
       if(this.key==='omlx'&&this.child===child&&this.profile.compression?.startsWith('affine')){
         const match=/\b(affine[48]): converted (\d+)\/(\d+) cache layers/.exec(x.toString())
         if(match&&match[1]===this.profile.compression&&+match[2]>0&&+match[2]<=+match[3])
@@ -205,7 +205,17 @@ export class Runtime {
         resolve()
       }
       child.once('error', end)
-      child.once('exit', end)
+      // llama.cpp prints final MoE counters while closing stderr.
+      if(this.key==='llamacpp'&&this.expertRun){
+        child.once('close',()=>{
+          if(this.child===child){
+            this.expertLast=this.expertRun
+            this.expertRun=null
+            this.expertTail=''
+          }
+          end()
+        })
+      }else child.once('exit', end)
     })
     await new Promise((ok, fail) => {
       child.once('spawn', ok)
@@ -324,7 +334,7 @@ export class Runtime {
         const local=['splash','strata','llamacpp','omlx','ollama','unsloth'].includes(this.key)
         if(!model)return loading()
         if(local)this.loadAbort=controller.signal
-        finish=this.protection.begin(this,this.key,model,this.cfg.profiles?.[model],
+        finish=this.protection.begin(this,this.key,model,this.moeTrial||this.cfg.profiles?.[model],
           this.models.find(m=>m.id===model),local?error=>{
             failure=error
             controller.abort(error)
@@ -382,7 +392,7 @@ export class Runtime {
       this.pendingModel = id
       return
     }
-    const profile = this.key==='strata'?this.strataProfile(id):fields(this.d, this.cfg.profiles?.[id])
+    const profile = this.moeTrial || (this.key==='strata'?this.strataProfile(id):fields(this.d, this.cfg.profiles?.[id]))
     const cap = this.models.find((x) => x.id === id)?.cap
     if (Number.isSafeInteger(cap) && cap >= 512) profile.ctx = Math.min(profile.ctx, cap)
     if (

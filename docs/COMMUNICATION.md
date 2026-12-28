@@ -31,6 +31,10 @@ Colibrì also provides **Chat only** to change the tool set alone. Its **Quick c
 
 The context window must hold instructions, the conversation, tool schemas, results and new output. A larger response ceiling leaves less room for history. A larger context can cost more memory. Choose the smallest window that comfortably fits the task and check the matching window in Harness after changing it.
 
+**Switching models in a conversation** · A loaded model can differ from the model that answered the previous turn. When Harness reports that difference, **Next turn** identifies the selected destination. The history stays in the chat. A new model may need to process that history again. If a switch fails, check the selected model before retrying.
+
+In the LIM preset, the per-model compaction policy accounts for the margin Harness keeps for summaries. For an 8,192-token window, reserving 1,366 tokens leaves at least 1,024 usable summary tokens after that margin. Smaller windows scale the summary budget down. These limits do not increase the configured context or change other presets.
+
 | Strategy | Additional model work | When to choose it |
 |---|---|---|
 | Local | JavaScript prepares the historical summary. No summary inference on the managed path. | Start here to minimize background work. |

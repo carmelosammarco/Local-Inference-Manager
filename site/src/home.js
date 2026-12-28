@@ -103,6 +103,13 @@ checks.forEach(
     }),
 )
 profile(0)
+group('.expert-picks', (i) => {
+  $('#expert-description').textContent = [
+    'LIM checks the model size, context and build. Large models use a bounded cache when supported. Automatic trials respect the memory budget.',
+    'Leave placement to llama.cpp. Try this as a baseline when the weights fit comfortably in memory.',
+    'Choose cache size, host layers and direct SSD reads. Optimize for this Mac explains exclusions and keeps partial results. You decide what to save.'
+  ][i]
+})
 const choose = group('.list', (i) => all('.details article').forEach((a, j) => (a.hidden = i !== j)))
 group('.filters', (i, filters) => {
   const list = all('.list button')

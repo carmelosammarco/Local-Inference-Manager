@@ -2,20 +2,20 @@
 
 # Verification and limits
 
-**Local Inference Manager 6.1.3 · LIM Worker 1.0.3** · [Release files](https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.1.3) · [Release run](https://github.com/carmelosammarco/Local-Inference-Manager/actions/runs/51972722865)
+**Local Inference Manager 6.2.0 · LIM Worker 1.0.3** · [Release files](https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.2.0) · [Release workflow](https://github.com/carmelosammarco/Local-Inference-Manager/actions/workflows/release.yml)
 
 ## What is checked
 
 | Component | Evidence | Scope |
 |---|---|---|
-| Plugin | 1,480 Node tests, 7 Python tests, 30 loopback cases and a separate Colibrì gateway isolation check | Request handling and integration behavior with test fixtures |
+| Plugin | Node regression tests, 7 Python tests, 30 loopback cases and a separate Colibrì gateway isolation check | Request handling and integration behavior with test fixtures |
 | Worker | Archive checks, isolated startup, status, shutdown and protocol tests | Local pairing, exclusive access, busy state and release after disconnect |
 | Distribution | [Build jobs](../.github/workflows/worker.yml) on macOS, Ubuntu and Windows | Native packaging, including a Windows installation check |
 | Dependencies | [Audit](../.github/workflows/audit.yml) and [license inventory](LICENSES.md) | Locked versions, bundled notices and source materials |
 
 ## Verify a download
 
-Download [SHA256SUMS](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/SHA256SUMS) from the same trusted release. It covers the plugin TGZ, Mac DMG, Linux DEB and AppImage, and Windows installer and portable ZIP. GitHub also provides source archives separately. Compare the chosen file with its own entry before installation.
+Download [SHA256SUMS](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/SHA256SUMS) from the same trusted release. It covers the plugin TGZ, Mac DMG, Linux DEB and AppImage, and Windows installer and portable ZIP. GitHub also provides source archives separately. Compare the chosen file with its own entry before installation.
 
 ## Check the experience on your hardware
 

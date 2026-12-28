@@ -1,4 +1,4 @@
-# Local Inference Manager 6.1.3 — third-party notices
+# Local Inference Manager 6.2.0 — third-party notices
 
 [Plugin manual](README.md) · [Worker distribution](WORKER-AUDIT.md) · [License](LICENSE)
 

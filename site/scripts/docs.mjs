@@ -48,7 +48,7 @@ write(
 rmSync(output, { recursive: true, force: true })
 mkdirSync(output + 'engines', { recursive: true })
 rmSync('public/media', { recursive: true, force: true })
-for (const name of ['assistant', 'chat', 'lib', 'model', 'overview', 'picker', 'rpc', 'worker']) {
+for (const name of ['assistant', 'chat', 'expert-memory', 'lib', 'model', 'overview', 'picker', 'rpc', 'worker']) {
   cpSync('../docs/assets/screenshots/' + name + '.png', 'public/media/screenshots/' + name + '.png')
 }
 for (const name of ['cluster', 'request']) {
@@ -74,6 +74,7 @@ page(
 
 ## Tune your setup
 
+- [Tune llama.cpp expert memory](${base}docs/engines/llama-cpp/#expert-memory).
 - [Compare the nine engines](${base}#engines) by model format and capability.
 - [Understand memory use and cache reuse](${base}docs/performance/).
 - [Explore EXO and llama.cpp RPC](${base}docs/distributed-inference/) or [pair a Worker](${base}docs/worker/).
@@ -114,14 +115,20 @@ for (const [id, file] of Object.entries(files)) {
     if (!target.startsWith('.') || target.startsWith('.github/')) return github + '/blob/main/' + target
     throw Error(target)
   }
+  const published = version(assets[0])
   const source = text(file)
+    .replaceAll(github + '/releases/tag/lim-v' + plugin, github + '/releases/tag/' + tag)
+    .replaceAll('local-inference-manager-' + plugin + '.tgz', assets[0])
   const title = source.match(/^# (.+)$/m)[1]
   const body = source
     .slice(source.indexOf('# ' + title) + title.length + 2)
     .replace(/\n---\n+\[All guides\][^\n]*\s*$/, '')
     .replace(/\]\(([^)\s]+)\)/g, (_, href) => '](' + url(href) + ')')
     .replace(/src="([^"]+)"/g, (_, href) => 'loading="lazy" src="' + url(href) + '"')
-  page(id, title, body)
+  const notice = published !== plugin && ['installation','plugin','engines/llama-cpp'].includes(id)
+    ? '**Release status** · Downloads currently serve LIM ' + published + '. Expert memory requires LIM ' + plugin + ' or later.\n\n'
+    : ''
+  page(id, title, notice + body)
 }
 const packages = [
   '@fontsource-variable/inter',

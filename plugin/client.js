@@ -89,7 +89,7 @@ window.__ModuleLoader__.load({
     const fold = (label, ...kids) => h('details', null, h('summary', null, label), el('stack', ...kids))
     const route = '/api/colibri-engine-manager'
     async function request(data, monitor = false) {
-      const background=data?.op==='lim'&&(['start','restart','join','joinLocal','switchLocal','restoreEngine','libraryPrepare','libraryCompare'].includes(data.action)||['strata','llamacpp'].includes(data.key)&&['syncLocal','compareMtpStrata','compare'].includes(data.action))
+      const background=data?.op==='lim'&&(['start','restart','join','joinLocal','switchLocal','restoreEngine','libraryPrepare','libraryCompare'].includes(data.action)||['strata','llamacpp'].includes(data.key)&&['syncLocal','calibrateExperts','compareMtpStrata','compare'].includes(data.action))
       let response=await sendPanel(background?{...data,background:true}:data,monitor)
       let failures=0
       while(response?.launchTicket){
@@ -241,6 +241,9 @@ window.__ModuleLoader__.load({
       css +
       `
 .cm.lim :is(button,a,summary,select,input):focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+.cm.lim .limgrid.limExpertGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@container(max-width:680px){.cm.lim .limgrid.limExpertGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@container(max-width:450px){.cm.lim .limgrid.limExpertGrid{grid-template-columns:1fr}}
 .cm.lim .limcard44,.cm.lim .limcard44>*{min-width:0;overflow-wrap:anywhere}
 .cm.lim .limexo .limmetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}
 .cm.lim .limexo .limmetrics>.stack,.cm.lim .limpaths{padding:10px 12px;border-radius:12px;background:var(--wash);gap:4px;overflow-wrap:anywhere}
@@ -644,6 +647,65 @@ window.__ModuleLoader__.load({
             (t.prefillRate > 0 ? (t.prefillMs ? ' · ' : '') + fmt(t.prefillRate, 1) + ' tok/s' : ''),
         ),
       )
+    function expertPanel(r,m,p,edit,update,call,btn,performanceOnly=false,trial){
+      if(!m)return null
+      const id=m.id,mode=p.moeMode||'auto',caps=r.moeCaps
+      if(trial?.id===id)return el('stack limcard44',strong('Optimizing expert memory'),hint(trial.name),
+        hint(trial.actual==null?'Waiting for the engine reading…':fmt(trial.actual)+' MiB reported'),
+        hint('Temporary test. Your saved settings stay unchanged.'))
+      const live=r.expertRun?.id===id?r.expertRun:null
+      const last=r.expertLast?.id===id?r.expertLast:null
+      const metrics=(s,title)=>s&&el('stack limcard44',
+        el('split',strong(title),hint('Plan · '+s.strategy)),
+        s.reason&&hint(s.reason),
+        el('limgrid limmetrics',
+          stat4('Target · MiB',s.target??'Auto'),
+          stat4('Reported · MiB',s.actual==null?'—':fmt(s.actual)),
+          stat4('Direct SSD reads',s.io||'—'),
+          stat4('Warm slots',s.slots||'—'),
+          stat4('Small batch hits',s.hits==null?'—':fmt(s.hits,1)+'%'),
+          stat4('Direct reads · GiB',s.read==null?'—':fmt(s.read/1024,2))),
+        hint('Engine counters. Some totals arrive only at shutdown. A dash means no reading.'))
+      if(performanceOnly)return live||last?el('stack',metrics(live,'Expert memory · running'),metrics(last,'Expert memory · last session')):null
+      if(!(m.moe?.experts>1)&&p.moeMode!=='custom')return !m.moe?hint('Refresh the llama.cpp catalog to detect expert memory support.'):null
+      const preset=choice=>update({...Object.fromEntries(Object.entries(p).filter(([k])=>!k.startsWith('moe'))),...choice})
+      const change=(key,v)=>update({...p,[key]:v})
+      const pick=(key,label,options,initial='auto')=>field4(label,dropdown(p[key]??initial,options,v=>change(key,v)))
+      const number=(key,min,max,ph='Auto')=>input4(r.fields[key][0],p[key],v=>change(key,v===''?undefined:Number(v)),ph,{type:'number',min,max,step:1})
+      const toggle=[['auto','Automatic'],['on','Request on'],['off','Off']]
+      const report=r.calibration?.id===id&&!edit&&!r.dirty?r.calibration:null
+      const ready=r.id===id&&!r.dirty&&!edit&&!r.processing&&!r.lazy&&caps?.cache&&caps.bounded&&!!live
+      if(r.rpc?.settings?.enabled)return hint('Expert memory is paused while RPC controls placement. Your local settings are kept.')
+      return el('stack limcard44',
+        el('split',strong('Expert memory'),hint(m.moe?.experts?[m.moe.arch,m.moe.used?m.moe.used+' of '+m.moe.experts+' experts per token':m.moe.experts+' experts',m.moe.layers&&m.moe.layers+' layers'].filter(Boolean).join(' · '):'Refresh the GGUF catalog')),
+        field4('Memory strategy',dropdown(mode,[['auto','Automatic'],['standard','Standard'],...(!caps||caps.cache||mode==='custom'?[['custom','Custom']]:[])],v=>preset({moeMode:v}))),
+        hint(mode==='auto'?'Use the native planner for smaller weights and a bounded cache for larger models. Standard is the fallback.':
+          mode==='standard'?'Keep normal llama.cpp placement. No LIM expert overrides.':'Keep expert weights on the host and reuse selected experts on Metal. This uses unified memory.'),
+        p.gpu===0&&note('CPU-only profile. Select Auto or positive GPU layers for the expert cache.'),
+        caps&&!caps.cache&&note('This build lacks expert cache controls. Use Standard or update llama.cpp.',true),
+        mode==='custom'&&el('stack',
+          el('limgrid limExpertGrid',
+            number('moeMiB',0,131072,'Automatic · 0 disables'),
+            (!caps||caps.partial||p.moePlacement==='partial')&&pick('moePlacement','Host experts',[['all','All layers'],['partial','First layers']],'all'),
+            p.moePlacement==='partial'&&number('moeLayers',1,m.moe?.layers||4096,'Required'),
+            (!caps||caps.share||p.moeShare!=null)&&number('moeShare',0,100),
+            pick('moeIO','Direct SSD reads',toggle),
+            pick('moeLoading','Weight loading',[['mmap','Memory map'],['none','Read into memory'],['dio','Direct load']],'mmap'),
+            pick('moeWarm','Expert warmup',toggle)),
+          hint('Use Memory map for direct expert reads. Direct load affects initial weight loading. CPU share applies to cache misses. Confirm actual behavior in Performance.')),
+        live&&hint((edit||r.dirty?'Still running · ':'Running · ')+live.strategy+(live.actual!=null?' · '+fmt(live.actual)+' MiB reported':'')+(live.reason?' · '+live.reason:'')),
+        el('row',btn('Optimize for this Mac',()=>{
+          if(window.confirm('Reload this model several times for local tests? This replaces the active prompt cache. Your saved settings stay unchanged.'))call('calibrateExperts',{id})
+        },!ready||p.gpu===0||p.thinking)),
+        p.thinking&&hint('Disable thinking before timing short outputs.'),
+        !ready&&hint('Save and load a local MoE profile with a compatible build to compare settings.'),
+        report&&el('stack',strong((report.complete===false?'Partial comparison · ':'Local comparison · ')+fmt(report.context)+' tokens'),
+          ...report.rows.map(x=>el('split',hint(x.name),strong(fmt(x.ms/1000,2)+' s · '+fmt(x.first)+' ms TTFT · '+(x.swap==null?'swap unknown':x.swap+' MiB swap growth')+(x.reason?' · Excluded: '+x.reason:'')))),
+          ...(report.skipped||[]).map(x=>hint(x.name+' · '+x.reason)),
+          hint('Mean time per 40 tokens including first token. Lower is better. Results last until the profile changes or LIM closes.'),
+          report.best?btn('Use recommendation · '+report.best.name,()=>preset(report.best.choice),false,'primary'):note(report.complete===false?'Incomplete test. Keep your saved profile and retry when memory is available.':'Fewer than two eligible results. Keep your saved profile.'),
+          report.best&&hint('Review the recommendation, then choose Save or Save and load.')))
+    }
     const stat4 = (n, v) => el('limstat', hint(n), h('b', null, v))
     function badge451(text,color){
       return h('div',{className:'limstate',style:{'--state':color}},h('i',{className:'limdot',style:{background:'var(--state)'}}),text)
@@ -839,7 +901,7 @@ window.__ModuleLoader__.load({
           if (changing) ++seq.current
           if (t === seq.current || changing) {
             if (extra.progressOnly) {
-              set(old => old && { ...old, testing:d.testing, stage: d.stage, phaseKey:d.phaseKey, rpcProgress:d.rpcProgress, stopMs: d.stopMs })
+              set(old => old && { ...old, expertTrial:d.expertTrial, testing:d.testing, stage: d.stage, phaseKey:d.phaseKey, rpcProgress:d.rpcProgress, stopMs: d.stopMs })
             } else set(d)
             if (light && !changing && !d.paused && !d.busy && d.active &&
                 d.rows?.some(r => r.key === d.active && r.live && r.id && !r.fault) &&
@@ -850,8 +912,15 @@ window.__ModuleLoader__.load({
         } catch (e) {
           if (changing) ++seq.current
           if(changing){
-            set(old=>old&&{...old,stage:'',phaseKey:undefined,rpcProgress:undefined,stopMs:undefined})
+            set(old=>old&&{...old,expertTrial:undefined,stage:'',phaseKey:undefined,rpcProgress:undefined,stopMs:undefined})
             window.dispatchEvent(new Event('lim-refresh'))
+          }
+          // A protective stop can end a trial before the final dashboard snapshot.
+          if (action==='calibrateExperts' && isCurrent()) {
+            try {
+              const snapshot=await request({op:'lim',action:'view',key,light:false})
+              if(isCurrent())set(snapshot)
+            } catch {}
           }
           if (!extra.progressOnly && (changing || t === seq.current)) fail(e.message)
         } finally {
@@ -1308,6 +1377,7 @@ window.__ModuleLoader__.load({
           selection?.provider
         )
       })
+      const lastUsed = useSessions(s=>s.byId[sessionId]?.projectionValues?.modelSelection?.lastUsed)
       const blank = useSessions((s) => {
         const session = s.byId[sessionId]
         return visible && (session?.blank ?? session?.projectionValues?.sessionListMetadata?.blank) === true
@@ -1508,6 +1578,9 @@ window.__ModuleLoader__.load({
         : chosenId || preview || current?.id)
       const landing=changing||pendingId?d?.rows.find(x=>x.key===(changing?.key||transition.key)):current
       const captionModel = niceName(landing,highlighted,group(directoryState,landing)?.find(m=>m.id===highlighted))
+      // Residency and the model used by the last Harness turn can differ.
+      const awaitingTurn = !blank && !running && !loading && !fault && chosenId && lastUsed?.model &&
+        (lastUsed.provider!==current.provider || lastUsed.model!==chosenId)
       const modelPending = loading
       const modelLabel = modelPending
         ? (pendingId || (changing?.confirmed && highlighted) ? captionModel : phase+'…')
@@ -1515,6 +1588,7 @@ window.__ModuleLoader__.load({
         ? 'No chat models'
         : preview
         ? 'Auto · ' + captionModel
+        : awaitingTurn ? 'Next turn · ' + captionModel
         : !chosenId && (!current?.id || paused || fault || mismatch)
           ? 'Choose model'
           : captionModel
@@ -1523,6 +1597,7 @@ window.__ModuleLoader__.load({
           ? [phase, '#dd9510']
           : failed === id
             ? ['Error', '#df574d']
+            : awaitingTurn && id===chosenId ? [ready && current.id===id?'Loaded · next turn':'Next turn','#d9970a']
             : current.unverified && id===current.id ? ['Check status','#d9970a']
             : ready && id === current.id && !changing
               ? ['Loaded', '#11af80']
@@ -1658,7 +1733,7 @@ window.__ModuleLoader__.load({
                 ? '#df574d'
                 : modelPending
                   ? '#dd9510'
-                  : current?.lazy && current.id === highlighted
+                  : awaitingTurn || (current?.lazy && current.id === highlighted)
                     ? '#dd9510'
                     : ready && current.id === highlighted
                       ? '#11af80'
@@ -2361,7 +2436,7 @@ window.__ModuleLoader__.load({
           wave(),
           el(
             'split',
-            el('eyebrow', '6.1.3   /   ' + d.chip + '   ·   ' + d.ram + ' GiB'),
+            el('eyebrow', '6.2.0   /   ' + d.chip + '   ·   ' + d.ram + ' GiB'),
             btn('↻  Refresh', () => run('view', 'colibri', { inspect: true })),
           ),
           h('h2', null, limTitle),
@@ -3590,6 +3665,7 @@ window.__ModuleLoader__.load({
               stat4('Mac swap · GiB', fmt(t.swap, 2)),
             ),
           m && chooseModel(),
+          k==='llamacpp'&&expertPanel(r,m,profile,edit,null,call,btn,true,d.expertTrial),
           k==='splash'&&el('stack limcard44',strong('Metal · DFlash2'),
             hint(m?.splash?.ready?'Draft paired · '+m.splash.family:'Prepare the draft in Service.'),
             hint('Auto adjusts verification to accepted tokens and decode cost. All checks every eligible row. Leave expert memory blank to let Splash adapt to pressure. A fixed store applies only to MoE models.'),
@@ -3633,7 +3709,7 @@ window.__ModuleLoader__.load({
         set({ ...profile, [x]: v })
       }
       const basic = ['ctx', 'max', 'thinking', 'continuation', 'mtp']
-      const visible = Object.entries(r.fields).filter(
+      const visible = Object.entries(r.fields).filter(([key])=>k!=='llamacpp'||!key.startsWith('moe')).filter(
         ([x]) =>
           !(
             (k==='splash'&&((x==='diskGiB'&&prefixMode!=='custom')||(x==='expertGiB'&&!m.splash?.experts&&!profile[x])||(x==='thinking'&&m.splash?.thinking===false))) ||
@@ -3736,6 +3812,7 @@ window.__ModuleLoader__.load({
           ),
         ),
         grid(false),
+        k==='llamacpp'&&expertPanel(r,m,profile,edit,v=>{select(id);set(v)},call,btn,false,d.expertTrial),
         k==='splash'&&el('stack limcard44',
           el('split',strong('DFlash2 · '+(m.splash?.family||'Check catalog')),hint(m.splash?.ready?'Paired':'Prepare in Service')),
           hint('Auto adapts verification to cost and acceptance. All checks every eligible row. Leave the Metal and expert budgets blank for adaptive allocation.'),
@@ -4187,7 +4264,7 @@ window.__ModuleLoader__.load({
             ? { time: sample.time, used: sample.input + sample.output, estimate: true }
             : measured
         const reserved = last?.reserved ?? reserve
-        const boundary = Math.max(0, Math.min(Math.floor(capacity * 0.875), capacity - reserved))
+        const boundary = Math.max(0, Math.min(Math.floor(capacity * 0.875), capacity - Math.max(reserved, Math.ceil(Math.min(1024, Math.max(1, Math.floor(capacity/5))) * 4/3))))
         const mismatched =
           !explicit ||
           declared !== capacity ||

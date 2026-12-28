@@ -1009,3 +1009,15 @@ footer .row div {
   flex-wrap: wrap;
   row-gap: 12px;
 }
+
+.expert-example {
+  margin-top: 20px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--tone) 42%, transparent);
+  background: color-mix(in srgb, var(--tone) 6%, transparent);
+  border-radius: 16px;
+}
+.expert-example .expert-picks {margin: 12px 0; gap: 6px; flex-wrap: wrap}
+.expert-example .expert-picks button {padding: 7px 12px; font-size: 13px}
+.expert-example #expert-description {margin: 10px 0; font-size: 15px; line-height: 1.5}
+.expert-example small {font-size: 12px; font-weight: 500}

@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.1.3"><strong>Download</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.2.0"><strong>Download</strong></a> &nbsp; · &nbsp;
   <a href="docs/INSTALLATION.md">Get started</a> &nbsp; · &nbsp;
   <a href="#choose-an-engine">Engines</a> &nbsp; · &nbsp;
   <a href="worker/README.md">LIM Worker</a> &nbsp; · &nbsp;
@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <strong>LIM 6.1.3</strong> &nbsp; · &nbsp; Worker 1.0.3 &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">Apache 2.0</a>
+  <strong>LIM 6.2.0</strong> &nbsp; · &nbsp; Worker 1.0.3 &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">Apache 2.0</a>
 </p>
 
 **Local Inference Manager (LIM)** runs local models inside [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) on Apple silicon. Pick an engine and a model in chat, decide which tools the model can see, and keep the conversation when you switch engines.
@@ -26,7 +26,7 @@
 
 | Where you are working | What to install |
 |---|---|
-| **Mac with DeepSeek Harness** | [Download the LIM 6.1.3 plugin](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.1.3/local-inference-manager-6.1.3.tgz). Keep the TGZ compressed. |
+| **Mac with DeepSeek Harness** | [Download the LIM 6.2.0 plugin](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/local-inference-manager-6.2.0.tgz). Keep the TGZ compressed. |
 | **Another Mac with Harness and LIM** | Use the built-in [Worker only role](plugin/README.md#connect-two-macs-with-harness-and-lim) for llama.cpp RPC. |
 | **Another computer without Harness** | [Choose a LIM Worker 1.0.3 package](worker/README.md#installation) for Apple silicon, Linux x86-64 or Windows x64. |
 
@@ -49,6 +49,8 @@ Wait for the current reply to finish. Choose the new engine on the left, then se
 
 ## Choose an engine
 
+**New in 6.2.0** · [Tune llama.cpp expert memory](docs/engines/LLAMA-CPP.md#expert-memory) for a local MoE model. Start with Automatic, compare cache budgets on your Mac and decide whether to save the result. RPC retains its own placement rules.
+
 Already use an app? Start with its own catalog. For a downloaded **GGUF** file, try **llama.cpp** first. For a complete **MLX** folder, try **oMLX**. Check [compatibility](docs/MODEL-LIBRARY.md#read-the-status) before downloading a second copy.
 
 Each engine guide covers setup, profile controls and a first check. The [performance glossary](docs/PERFORMANCE.md#terms-youll-see-in-model-profiles) explains the abbreviations.
@@ -56,7 +58,7 @@ Each engine guide covers setup, profile controls and a first check. The [perform
 | Engine guide | Best starting point | What to explore |
 |---|---|---|
 | [Colibrì](docs/engines/COLIBRI.md) | Supported GGUF or native model | CPU and Metal execution, expert residency, SSD reads and compatible MTP heads |
-| [llama.cpp](docs/engines/LLAMA-CPP.md) | GGUF | GPU layers, batches, KV precision, checkpoints and remote devices |
+| [llama.cpp](docs/engines/LLAMA-CPP.md) | GGUF | Expert memory, SSD streaming, per-model calibration, KV precision and RPC |
 | [oMLX](docs/engines/OMLX.md) | Complete MLX folder | Hot blocks in RAM, SSD cache and optional Metal kernels |
 | [EXO](docs/engines/EXO.md) | EXO catalog or prepared MLX folder | Discover Macs, choose node roles and check model placement |
 | [Splash](docs/engines/SPLASH.md) | Supported GGUF or MLX target and DFlash2 draft | Speculative decoding, adaptive expert placement and persistent prefixes |

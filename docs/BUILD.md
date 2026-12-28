@@ -16,7 +16,7 @@ node tests/router-local.mjs
 npm pack --offline --ignore-scripts
 ```
 
-npm prefixes the tarball name with the package scope. Rename it to local-inference-manager-6.1.3.tgz for this release. Keep the archive compressed for Harness. Git preserves exact bytes under plugin/ so the existing license texts retain their line endings. Install only one plugin version.
+npm prefixes the tarball name with the package scope. Rename it to local-inference-manager-6.2.0.tgz for this release. Keep the archive compressed for Harness. Git preserves exact bytes under plugin/ so the existing license texts retain their line endings. Install only one plugin version.
 
 ## Worker
 
@@ -53,14 +53,25 @@ On Linux the AppImage script verifies the SHA-256 of the outer runtime. If the m
 
 The [plugin](../.github/workflows/plugin.yml), [Worker](../.github/workflows/worker.yml) and [audit](../.github/workflows/audit.yml) workflows describe the test environments. The Worker job sets `LIM_OUTPUT` to `../Builds/Worker`. The [release workflow](../.github/workflows/release.yml) packages the outputs and checksums. Its tag path creates a draft for review. Publishing is a separate action.
 
-### What happens when you push documentation?
+### Push and release events
 
 | Event | Actions result | GitHub release |
 |---|---|---|
-| Branch push affecting only the root README or `docs/` | License audit | Unchanged |
+| Branch push affecting only the root README or `docs/` | License audit and the documentation site on main | Unchanged |
 | Branch push including `plugin/` or `worker/` | Audit and the build for each affected component, including Markdown changes | Unchanged |
 | Run **Draft release** manually on `main` | Audit, both builds and a `verified-candidates` artifact with six packages and checksums | No draft |
 | Push a new matching `lim-v*` or `worker-v*` tag | Both builds and validation must succeed. The tag must match the corresponding package version. | Draft with both components and notes from `CHANGELOG.md` |
+
+On main, the [site workflow](../.github/workflows/pages.yml) also runs for changes to the site, guides, root README, release notes and selected component documentation. It looks up published assets. A draft does not change the download target.
+
+### Publish LIM 6.2.0 with GitHub Desktop
+
+1. Open the clone on **main**, fetch and pull. Keep its hidden .git directory intact. Copy only the reviewed changes from Source. Exclude model files, builds, dependencies, local caches and release archives.
+2. Review **Changes**. Verify plugin/package.json is 6.2.0 and worker/package.json is 1.0.3. Commit to main, then **Push origin**. Wait for the branch checks.
+3. For an optional rehearsal, run **Actions → Draft release → Run workflow** on main. Inspect the verified-candidates artifact. This run does not publish or create a release.
+4. In **History**, right-click the reviewed commit, choose **Create Tag…**, enter `lim-v6.2.0` and push the tag to origin. Do not tag the Worker separately.
+5. Check the tag run of **Draft release**. Under **Releases**, edit its draft. Check the six packages and SHA256SUMS, the version and the release notes before choosing **Publish release**. Keep the two automatically generated source links separate from the six packages.
+6. Verify **Documentation site** finishes after publication. If needed, run it manually on main. Open the public download links and check the archive against the published SHA256SUMS.
 
 For documentation alone, push the branch without a tag. Review build artifacts under **Actions**. The README on the branch updates immediately after the push. Existing release notes, tagged sources and downloadable packages retain their original contents.
 
