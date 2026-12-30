@@ -22,8 +22,9 @@ function setTheme(value) {
   window.dispatchEvent(new Event('lim-theme'))
 }
 theme.onchange = () => {
-  if (!['dark', 'light'].includes(localStorage.getItem('starlight-theme')))
-    setTheme(theme.matches ? 'light' : 'dark')
+  try {
+    if (localStorage.getItem('starlight-theme') === '') setTheme(theme.matches ? 'light' : 'dark')
+  } catch {}
 }
 $('#theme').onclick = () => {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark'

@@ -1,0 +1,14 @@
+<script is:inline>
+  // Apply before first paint. Starlight stores an explicit Auto selection as ''.
+  (() => {
+    const key = 'starlight-theme'
+    let theme = 'dark'
+    try {
+      const saved = localStorage.getItem(key)
+      if (saved === null) localStorage.setItem(key, 'dark')
+      else if (saved === 'light' || (saved === '' && matchMedia('(prefers-color-scheme: light)').matches))
+        theme = 'light'
+    } catch {}
+    document.documentElement.dataset.theme = theme
+  })()
+</script>

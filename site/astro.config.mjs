@@ -10,7 +10,10 @@ export default defineConfig({
       favicon: '/icon.svg',
       social: [{ icon: 'github', label: 'GitHub', href: github }],
       customCss: ['./src/styles/docs.css'],
-      components: { SiteTitle: './src/components/Title.astro' },
+      components: {
+        SiteTitle: './src/components/Title.astro',
+        ThemeProvider: './src/components/ThemeProvider.astro',
+      },
       sidebar: [
         { label: 'Overview', slug: 'docs' },
         ...Object.entries(sections).map(([label, pages]) => ({

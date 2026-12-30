@@ -2,6 +2,7 @@
 import '@fontsource-variable/inter'
 import '@fontsource-variable/space-grotesk'
 import '../styles/home.css'
+import ThemeProvider from '../components/ThemeProvider.astro'
 import {
   Download,
   ArrowRight,
@@ -44,16 +45,7 @@ const filters = ['All', 'GGUF', 'MLX', 'App library', 'Distributed']
     />
     <link rel="icon" href={base + 'icon.svg'} />
     <link rel="canonical" href={Astro.url.href} />
-    <script is:inline>
-      try {
-        const theme = localStorage.getItem('starlight-theme')
-        document.documentElement.dataset.theme = ['light', 'dark'].includes(theme)
-          ? theme
-          : matchMedia('(prefers-color-scheme:light)').matches
-            ? 'light'
-            : 'dark'
-      } catch {}
-    </script>
+    <ThemeProvider />
   </head>
   <body>
     <a class="skip" href="#main">
