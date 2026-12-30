@@ -55,7 +55,7 @@ export function report(m){
      input,cached:hit<=input?hit:undefined}
  }
  const snapshot=m.macCheck
- return {version:'6.2.0',automatic:m.cfg.automatic===true,deferred:m.cfg.deferred===true,engines,
+ return {version:'6.2.1',automatic:m.cfg.automatic===true,deferred:m.cfg.deferred===true,engines,
    memory:snapshot?{pressure:numeric(snapshot.pressure),swapGiB:numeric(snapshot.swap),unavailablePorts:snapshot.listeners.length}:undefined}
 }
 export function silence(m,now=Date.now()){

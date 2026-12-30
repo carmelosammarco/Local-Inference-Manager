@@ -1,3 +1,4 @@
+import { updater } from './updates.js'
 import { provision } from './drivers/providers.js'
 import { budgets } from './context.js'
 import { route, timeout, syncImported, syncModels, alignContext } from './performance.js'
@@ -37,6 +38,9 @@ export function apply(ctx) {
     () => bridge,
     () => busy,
   )
+  const updateBusy=()=>!!(busy||manager.busy||manager.inflight||manager.closing||manager.agentBusy?.()||
+    manager.rpc?.lease||engine.pending||engine.control||engine.forwarding||engine.receiving)
+  const updates=updater({busy:updateBusy})
   let mode, workspace, registered, syncResult, providerInfo
   manager.history = async (session) => {
     if (!workspace) return
@@ -193,9 +197,18 @@ export function apply(ctx) {
           return send({}, 403)
         if (req.method === 'POST') {
           const data = await req.json().catch(() => null)
+          if (data?.op === 'updates') {
+            try { return send(await updates.act(data.action,data.value)) }
+            catch(e){ return send({error:e.code?'Check access to the LIM update folder.':e.message},409) }
+          }
           if (data?.op === 'lim') {
             try {
-              return send(await manager.panelCommand(data))
+              const reply=await manager.panelCommand(data)
+              if(reply?.rows && !data.progressOnly){
+                const u=updates.status()
+                return send({...reply,updates:data.light?{notify:u.notify,version:u.version}:{...u,locked:updateBusy()}})
+              }
+              return send(reply)
             } catch (err) {
               return send({ error: err.message.slice(0, 320) }, 400)
             }
@@ -315,6 +328,7 @@ export function apply(ctx) {
         })
         .finally(() => (busy = false))
     }
+    updates.start()
     let checking = false,
       lastTick = 0
     const timer = setInterval(() => {
@@ -371,6 +385,7 @@ export function apply(ctx) {
     }
     process.once('exit', exit)
     return async () => {
+      updates.stop()
       clearInterval(timer)
       await Promise.allSettled([engine.close(), manager.close()])
       process.off('exit', exit)

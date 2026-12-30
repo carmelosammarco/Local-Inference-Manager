@@ -4,6 +4,7 @@ export const github = 'https://github.com/' + repo
 export const sections = {
   'Getting started': {
     installation: 'Installation',
+    updates: 'Updates & recovery',
     'model-library': 'Model library',
     communication: 'Communication',
     performance: 'Memory & performance',

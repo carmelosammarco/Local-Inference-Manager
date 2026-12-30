@@ -5,5 +5,5 @@ title: "Local Inference Manager (LIM)"
 authors:
   - family-names: "Sammarco"
     given-names: "Carmelo"
-version: "6.2.0"
+version: "6.2.1"
 license: Apache-2.0

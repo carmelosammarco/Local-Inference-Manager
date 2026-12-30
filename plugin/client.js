@@ -288,6 +288,19 @@ window.__ModuleLoader__.load({
 .cm.lim .e46 .row{gap:6px}
 .lim{width:100%;max-width:1200px;margin:0 auto;gap:18px;container-type:inline-size;font-size:13px;font-variant-numeric:tabular-nums}
 .lim .limmast{background:linear-gradient(112deg,#0d252c 0%,#10434a 70%,#106761);border-radius:20px;color:#edfffc;padding:24px;position:relative;overflow:hidden;isolation:isolate;--dim:#b3d8d5;--line:#ffffff33}
+.lim .limupdates{margin-top:13px;font-size:13px}
+.lim .limver{display:inline-flex;align-items:center;gap:8px;font-size:12px;border-radius:20px;padding:5px 11px;font-weight:550}
+.lim .limver i{width:7px;height:7px;border-radius:50%;background:#a5e3d6}
+.lim .limver i.fresh,.lim501gear.limfresh:after{background:#70e8ff;box-shadow:0 0 0 3px #30cdff24}
+.lim .limver i.warn{background:#ffcf80}
+.lim .limupdatebox{display:grid;gap:8px;margin-top:10px;padding:14px 16px;border:1px solid #78ddd852;border-radius:13px;background:#051a23a8;overflow-wrap:anywhere}
+.lim .limupdatebox :is(small,a,.hint,.limtoggle){color:#d4f4ef}
+.lim .limupdatebox a{text-decoration:underline;text-underline-offset:3px}
+.lim .limupdatebox pre{max-height:200px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.6;margin:0;color:#d4f4ef}
+.lim .limupdatebox [role=status]:empty{display:none}
+.lim501gear.limfresh{position:relative}
+.lim501gear.limfresh:after{content:'';position:absolute;right:1px;top:1px;width:7px;height:7px;border-radius:50%;border:1px solid #126b78}
+
 .lim .limstartup{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:12px;margin:16px 0 0}
 .lim .limstartup>div{display:grid;align-content:start;gap:6px;border:1px solid #ffffff29;background:#061f254d;border-radius:12px;padding:13px}
 .lim .limstartup small{line-height:1.45;color:#c5e0dc}
@@ -1367,6 +1380,15 @@ window.__ModuleLoader__.load({
       const visit=liveSession.current
       const valid=()=>!!visit&&liveSession.current===visit
       const { data: d, run, busy, error, fail } = useHub(true, visible, sessionId, valid)
+      const [updateDot,setUpdateDot]=useState(false)
+      useEffect(()=>{
+        if(!visible)return
+        let live=true
+        const update=()=>{if(!document.hidden)request({op:'updates',action:'view'}).then(x=>{if(live)setUpdateDot(!!x.notify)}).catch(()=>{})}
+        const t=setTimeout(update,24000)
+        return ()=>{live=false;clearTimeout(t)}
+      },[visible])
+      useEffect(()=>{if(d?.updates)setUpdateDot(!!d.updates.notify)},[d?.updates])
       const dots = useMemo(() => modelDots(d), [d])
       const chosen = useSessions((s) => {
         const selection = s.byId[sessionId]?.projectionValues?.modelSelection
@@ -1859,8 +1881,8 @@ window.__ModuleLoader__.load({
           }},h('i',{style:{'--tone':tint}}),caption,'⌄'),
         modelControl||(canChoose&&h('span',{className:'limmodel',title:'Choose an engine first'},
           h('span',null,d?.choice?.model?'On pause · '+niceName(owner,d.choice.model):'Choose engine'))),
-        h('button',{type:'button',ref:gear,className:'lim501gear',title:'Open LIM dashboard',
-          'aria-label':'Open Local Inference Manager dashboard','aria-haspopup':'dialog',disabled:!!changing,
+        h('button',{type:'button',ref:gear,className:'lim501gear'+(updateDot?' limfresh':''),title:updateDot?'LIM update available':'Open LIM dashboard',
+          'aria-label':'Open Local Inference Manager dashboard'+(updateDot?' · Update available':''),'aria-haspopup':'dialog',disabled:!!changing,
           onClick:()=>{hideTip();open('dashboard')}},
           h('svg',{width:17,height:17,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.75,strokeLinejoin:'round','aria-hidden':true},
             h('path',{d:'M10 2h4l.6 2.7 2 .9 2.4-1.3 2.8 3-1.6 2.2.7 2 2.1 1-.7 3.8-2.7.2-1.5 1.8.4 2.5-3.6 1.5-1.6-2h-2.6l-1.6 2-3.6-1.5.4-2.5-1.5-1.8-2.7-.2-.7-3.8 2.1-1 .7-2-1.6-2.2 2.8-3 2.4 1.3 2-.9Z'}),
@@ -2229,6 +2251,96 @@ window.__ModuleLoader__.load({
           action('Save profile',()=>hub.run('policy',r.key,{id:m.id,profile,tools,strategy}),hub.busy,'primary')))
     }
 
+    function SoftwareUpdates({state,locked}) {
+      const [expanded,expand]=useState(false),[notes,showNotes]=useState(false)
+      const [work,setWork]=useState(''),[error,fail]=useState(''),[live,setLive]=useState(null)
+      const [confirmedTag,ask]=useState('')
+      useEffect(()=>{setLive(null)},[state])
+      const u=live||state
+      useEffect(()=>{
+        if(!u?.scheduled)return
+        let closed=false,timer
+        async function poll(){
+          try{
+            const next=await request({op:'updates',action:'view'})
+            if(closed)return
+            if(!next.scheduled){setLive(next);window.dispatchEvent(new Event('lim-refresh'));return}
+          }catch{}
+          if(!closed)timer=setTimeout(poll,1000)
+        }
+        timer=setTimeout(poll,1000)
+        return ()=>{closed=true;clearTimeout(timer)}
+      },[u?.scheduled])
+      if(!u)return null
+      const wait=!!(work||u.stage)
+      const disabled=wait||locked
+      const tag=u.latest
+      const confirm=confirmedTag===tag&&!!tag
+      const url='https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v'+tag
+      const label=u.scheduled?'Restart pending':u.stage?'Checking…':u.fault?'Update issue':u.skip?'Version skipped':u.later?'Reminder set':
+        u.available?'Update available':u.checked?'Up to date':'Software updates'
+      const receipt={
+        installed:'Update installed. LIM '+u.version+' is running.',
+        restored:'The update failed. Your previous plugin was restored.',
+        changed:'Your Harness profile changed. Review it and check again.',
+        cancelled:'Restart cancelled. No update is pending.',
+        declined:'Harness did not accept the quit request. Nothing was installed. Try again when ready.',
+        permission:'macOS blocked the quit request. Review Automation permissions or install manually.',
+        reopened:'Harness reopened before installation. Nothing was installed. Retry when ready.',
+        process:'Could not verify the Harness session. Check for extra instances and try again.',
+        integrity:'The saved package failed verification. Download the official release again.',
+        expired:'Harness did not finish quitting in time. No update is pending.',
+        manual:'Open Harness Plugins and reinstall the saved recovery package. '+(u.recovery||'')
+      }[u.result]
+      async function change(action,value){
+        if(wait)return
+        fail('')
+        setWork(action==='install'?'Verifying the release and preparing recovery…':action==='check'?'Checking GitHub…':'Saving…')
+        let timer
+        if(action==='install')timer=setInterval(async()=>{
+          try{const x=await request({op:'updates',action:'view'});if(x.stage)setWork(x.stage)}catch{}
+        },700)
+        try{
+          const x=await request({op:'updates',action,value})
+          setLive(x)
+          if(action==='install'||action==='check'||action==='undo')expand(true)
+          if(action==='later'||action==='skip')expand(false)
+          if(action!=='install')showNotes(false)
+          ask(false)
+          window.dispatchEvent(new Event('lim-refresh'))
+        }catch(e){fail(e.message)}
+        finally{clearInterval(timer);setWork('')}
+      }
+      const show=expanded||u.notify||u.scheduled||receipt||error
+      return el('limupdates',
+        h('button',{type:'button',className:'limver','aria-expanded':expanded,
+          onClick:()=>expand(!expanded),title:'Software updates'},
+          h('i',{className:u.notify?'fresh':u.fault?'warn':''}),'LIM '+u.version+' · '+label+'  '+(expanded?'▴':'▾')),
+        show&&el('limupdatebox',
+          receipt&&el('split',hint(receipt+(u.reopenFailed?' LIM could not confirm the automatic restart. Check the version shown above.':'')),action('Dismiss',()=>change('dismiss'),wait)),
+          u.scheduled ? el('stack',strong('Restarting Harness for LIM '+tag),
+            hint('Respond to any save prompts. Harness will reopen after installation. Cancelling quit cancels the update.'),
+            el('row',action('Cancel update',()=>change('cancel'),wait))) :
+          el('stack',
+            u.available&&(expanded||u.notify)&&el('stack',
+              el('split',strong('LIM '+tag+' is available'),action(notes?'Hide notes':"What's new",()=>showNotes(!notes))),
+              notes&&el('stack',h('pre',null,u.notes||'See the release on GitHub.'),officialLink(url,'Full release notes')),
+              u.manual&&hint('This profile requires manual installation. Download the TGZ and open Harness → Plugins.'),
+              !confirm&&el('row',
+                u.manual?officialLink(url,'Download on GitHub'):action('Update now',()=>ask(tag),disabled,'primary'),
+                u.skip||u.later?action('Restore notification',()=>change('undo',tag),wait):
+                  action('Remind me later',()=>change('later',tag),wait),
+                !u.skip&&action('Skip this version',()=>change('skip',tag),wait)),
+              confirm&&el('stack',hint('Save work in all windows first. LIM will verify '+tag+', ask Harness to quit, install and reopen the app. Cancelling quit cancels the update. Worker and engines stay unchanged.'),
+                el('row',action('Update and restart',()=>change('install',tag),disabled,'primary'),action('Cancel',()=>ask(false),wait)))),
+            expanded&&el('stack',
+              flag('Automatically check for updates',u.auto,v=>change('auto',v),wait),
+              hint('Stable releases · Once a day when idle · '+(u.checked?'Last verified '+new Date(u.checked).toLocaleString():'No successful check yet')),
+              el('row',action('Check for updates',()=>change('check'),disabled),officialLink('https://github.com/carmelosammarco/Local-Inference-Manager/releases','All releases'))),
+            locked&&hint('Wait for the current operation to finish. Disconnect active RPC leases before updating.')),
+          h('div',{role:'status'},work||u.stage||error||u.fault||'')))
+    }
+
     function Dashboard({chatGuard,chatId}={}) {
       const guard = useRef({})
       function leave(next) {
@@ -2436,11 +2548,12 @@ window.__ModuleLoader__.load({
           wave(),
           el(
             'split',
-            el('eyebrow', '6.2.0   /   ' + d.chip + '   ·   ' + d.ram + ' GiB'),
+            el('eyebrow', d.chip + '   ·   ' + d.ram + ' GiB'),
             btn('↻  Refresh', () => run('view', 'colibri', { inspect: true })),
           ),
           h('h2', null, limTitle),
           h('small',{className:d.rpcProgress?'limcurrent limtransfer':'limcurrent',title:current},current),
+          d.updates&&h(SoftwareUpdates,{state:d.updates,locked:busy||d.updates?.locked}),
           el(
             'limstartup',
             el(

@@ -72,6 +72,8 @@ page(
 2. [Find a model and check compatibility](${base}docs/model-library/).
 3. [Choose which tools reach the model](${base}docs/communication/).
 
+[Check for plugin updates and recover a previous version](${base}docs/updates/).
+
 ## Tune your setup
 
 - [Tune llama.cpp expert memory](${base}docs/engines/llama-cpp/#expert-memory).
@@ -125,8 +127,8 @@ for (const [id, file] of Object.entries(files)) {
     .replace(/\n---\n+\[All guides\][^\n]*\s*$/, '')
     .replace(/\]\(([^)\s]+)\)/g, (_, href) => '](' + url(href) + ')')
     .replace(/src="([^"]+)"/g, (_, href) => 'loading="lazy" src="' + url(href) + '"')
-  const notice = published !== plugin && ['installation','plugin','engines/llama-cpp'].includes(id)
-    ? '**Release status** · Downloads currently serve LIM ' + published + '. Expert memory requires LIM ' + plugin + ' or later.\n\n'
+  const notice = published !== plugin && ['installation','plugin','updates','changes'].includes(id)
+    ? '**Release status** · Downloads currently serve LIM ' + published + '. The plugin updater requires LIM ' + plugin + ' or later.\n\n'
     : ''
   page(id, title, notice + body)
 }

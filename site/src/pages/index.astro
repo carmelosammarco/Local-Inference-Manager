@@ -25,6 +25,8 @@ import { base, github } from '../../map.mjs'
 import { engines } from '../engines.js'
 import { plugin, worker, tag, downloads } from '../release.json'
 const docs = base + 'docs/'
+const [major, minor, patch] = plugin.split('.').map(Number)
+const canUpdate = major > 6 || (major === 6 && (minor > 2 || (minor === 2 && patch >= 1)))
 const profiles = ['Quick chat', 'Essential files', 'Development', 'Custom']
 const tools = ['Read', 'Write', 'Edit', 'Search', 'Terminal']
 const filters = ['All', 'GGUF', 'MLX', 'App library', 'Distributed']
@@ -362,6 +364,23 @@ const filters = ['All', 'GGUF', 'MLX', 'App library', 'Distributed']
           Get started
         </div>
         <h2>Start with one Mac.</h2>
+        <div class="update-tour" aria-label="Plugin update preview">
+          <div>
+            <small>PLUGIN UPDATES · FROM LIM 6.2.1</small>
+            <h3>Choose when to update.</h3>
+            <p>{canUpdate ? 'Install LIM manually once. For later versions, check the release notes from Overview, update and restart or skip a release. Your engines and models stay in place.' : 'Preview the updater coming in LIM 6.2.1. The current download still requires manual installation.'}</p>
+            <a class="more" href={docs+'updates/'}>Updates &amp; recovery <ArrowRight /></a>
+          </div>
+          <div class="update-demo">
+            <div class="demo-meta"><strong>How it works</strong><span>Interactive preview</span></div>
+            <div class="demo-meter" aria-hidden="true"><i></i></div>
+            <div class="demo-steps" role="group" aria-label="Update stages">
+              {['Check','Review','Verify','Install'].map((step,i)=>
+                <button type="button" data-update-step={i} aria-pressed={i===0}>{step}</button>)}
+            </div>
+            <p aria-live="polite" id="update-caption">LIM checks GitHub once a day when idle. You can also check manually.</p>
+          </div>
+        </div>
         <div class="packages">
           <article>
             <small>DeepSeek Harness · Apple silicon</small>

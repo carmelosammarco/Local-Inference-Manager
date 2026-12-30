@@ -1,6 +1,6 @@
 {
   "name": "@local/local-inference-manager",
-  "version": "6.2.0",
+  "version": "6.2.1",
   "private": true,
   "type": "module",
   "exports": {
@@ -12,6 +12,8 @@
   "files": [
     "index.js",
     "engine.js",
+    "updates.js",
+    "update-install.mjs",
     "client.js",
     "scan.py",
     "boundary.py",

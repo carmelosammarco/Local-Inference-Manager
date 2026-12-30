@@ -1,4 +1,4 @@
-# Local Inference Manager 6.2.0
+# Local Inference Manager 6.2.1
 
 **DeepSeek Harness on Apple silicon · Nine inference engines · Optional LIM Worker 1.0.4**
 
@@ -73,7 +73,7 @@ Use a Mac with Apple silicon and DeepSeek Harness with local plugin installation
 
 ### Install and connect
 
-1. In Harness **Plugins**, select `local-inference-manager-6.2.0.tgz` directly. Keep the archive compressed. Enable one LIM version and restart Harness if prompted. Avoid running the older standalone Colibrì plugin alongside LIM. A GitHub source ZIP is a different artifact.
+1. In Harness **Plugins**, select `local-inference-manager-6.2.1.tgz` directly. Keep the archive compressed. Enable one LIM version and restart Harness if prompted. Avoid running the older standalone Colibrì plugin alongside LIM. A GitHub source ZIP is a different artifact.
 2. Open **Settings → Local Inference Manager**. If upgrading, check the existing paths before creating a workspace. For source engines, open **LIM workspace → Create LIM in...** and choose a parent directory. To reuse a workspace, choose **Use existing folder**. A new workspace starts empty.
 3. Choose **Manage → Installation** on an engine card. For a source engine, check the prerequisites, download and build a trusted revision or select an existing executable. Follow the [build recipes](#build-recipes-and-upstream-projects). With an installed app, check its CLI and native model library instead.
 4. Add weights and choose **Manage → Service → Update catalog**. Start Ollama or LM Studio first to enable this action. For shared files, open [Model Library](#model-library). Splash also needs a [matching draft](#draft-matching-and-storage). Start EXO with the intended role and cluster name. Some services, including Ollama and LM Studio, can start before you add a model.
@@ -267,6 +267,14 @@ The gateways are local and private for Harness. The ports of the eight services 
 Treat a missing provider, a missing catalog entry and an unloaded model as separate issues. Recheck registration first, then the catalog, then loading. A model remaining in Harness **Models** after **Stop** is a registered entry. Check **Service** to see whether it is running. Keep Unsloth's real service credential in its authentication controls.
 
 [Back to tasks](#find-your-task)
+
+## Software updates
+
+Install 6.2.1 manually. Open the **LIM version badge** in Overview to check for future stable releases. Automatic checks run daily when idle and can be disabled. Choose **What's new**, **Remind me later** or **Skip this version**. A hidden offer remains accessible from the badge.
+
+On a supported Desktop installation, select **Update now → Update and restart** after saving your work. LIM requests a normal quit. Cancelling quit cancels the update, even if you close Harness later. The helper verifies the official package, keeps a recovery copy and installs through Harness. Leave the app closed until it reopens. LIM checks the launch and retries once if Harness never appears. If it stays closed after 30 seconds, open it manually and check the version badge. Linked or custom profiles can use the manual TGZ. Worker installations are managed separately.
+
+See [Updates and recovery](https://github.com/carmelosammarco/Local-Inference-Manager/blob/main/docs/UPDATES.md) for privacy, verification, limitations and recovery steps.
 
 ## Panel and lifecycle
 
@@ -933,11 +941,11 @@ The check is read-only. LIM does not rewrite the EXO registry, delete weights or
 
 ### RPC coordinator
 
-The Automatic hint in this interface names earlier compatible versions. For this release use LIM 6.2.0 and Worker 1.0.4. Check that the RPC protocol matches on both machines.
+The Automatic hint in this interface names earlier compatible versions. For this release use LIM 6.2.1 and Worker 1.0.4. Check that the RPC protocol matches on both machines.
 
 > **Test release.** The [upstream RPC project](https://github.com/ggml-org/llama.cpp/tree/master/tools/rpc) is experimental and carries a security warning. Only use machines and users you trust on a private, non-sensitive network. A paired coordinator can make substantial demands on a worker. Workers process model tensors and intermediate data. Treat every participating host as trusted with your workload. Never forward ports to the Internet or expose a raw RPC listener on the LAN.
 
-1. On an Apple silicon Mac, install `local-inference-manager-6.2.0.tgz` directly from Harness Plugins. Leave only one LIM version active. Select the **Local Inference Manager** preset for local chat.
+1. On an Apple silicon Mac, install `local-inference-manager-6.2.1.tgz` directly from Harness Plugins. Leave only one LIM version active. Select the **Local Inference Manager** preset for local chat.
 2. If the selected build already reports the expected RPC protocol, skip to step 4. Otherwise stop llama.cpp. Open **Manage → Installation → + Add version**. Choose preparation from sources and select your existing llama.cpp source folder, typically `~/LIM/Engines/llama.cpp/Sources`. Keep your GGUF library, normally `~/LIM/LLMs`. Select **Prepare from sources**. The build directory must be outside the model library.
 3. Select the resulting build. **Manage → Cluster** should report the protocol, for example **RPC 12.0.0**. Verify local chat with RPC off before retiring an older build. LIM never requires a second build to toggle RPC. Removing a saved entry and deleting a build folder are separate operations. Keep Sources, LLMs and any active build.
 4. Stop the engine before changing roles. Enable **Enable RPC**, choose **Coordinator + compute** and **Automatic**, then **Save settings**. Pair before starting the model. For the initial test keep GPU layers on Auto, use a small context and choose a GGUF you already know works.
@@ -965,7 +973,7 @@ Both Macs can use the worker built into LIM. **Neither Mac needs the standalone 
 #### Before you start on both Macs
 
 1. Connect both Macs to the same trusted private network. Allow local network access if macOS asks. Leave Harness open on both computers.
-2. Install and enable LIM 6.2.0 on each Mac. Finish any active work and stop llama.cpp before changing roles. Stop any other managed engine on Mac B. Leave the standalone Worker closed.
+2. Install and enable LIM 6.2.1 on each Mac. Finish any active work and stop llama.cpp before changing roles. Stop any other managed engine on Mac B. Leave the standalone Worker closed.
 3. On both Macs open **Local Inference Manager → llama.cpp → Manage → Cluster**. Check the RPC protocol badge. The versions must match. Prefer builds from the same llama.cpp revision. If either Mac shows **Rebuild required**, follow [RPC coordinator setup](#rpc-coordinator) to prepare and select a compatible build on that Mac.
 
 #### Mac B — offer resources
@@ -1218,7 +1226,7 @@ The per-engine planning figure uses the active or selected model, falling back t
 
 | What you see | Next check |
 | --- | --- |
-| Update Worker | Quit the old process and install Worker 1.0.4 or LIM 6.2.0. Verify the runtime line and refresh status. |
+| Update Worker | Quit the old process and install Worker 1.0.4 or LIM 6.2.1. Verify the runtime line and refresh status. |
 | RPC loading stalled | Check network activity, available memory and the worker process. Reduce remote weights only if the Mac has enough available memory. |
 | Rebuild required | Check that the selected build includes both binaries and the protocol marker. Build from compatible sources. |
 | No devices found | Start sharing first. Check private IPv4, local network permissions, guest isolation, VPN and firewall. Try Pair by IP. |
@@ -1259,7 +1267,7 @@ We also thank the teams behind [MLX](https://github.com/ml-explore/mlx) and [ggm
 
 **Local Inference Manager (LIM) · Copyright 2026 Carmelo Sammarco.** The original plugin code and documentation are available under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0). The complete terms are in `LICENSE`. Keep `NOTICE`, `THIRD-PARTY-NOTICES.md` and the bundled dependency notices with the archive. When redistributing modified versions, mark changed files prominently and preserve applicable notices as described in Section 4.
 
-**Suggested citation** — Carmelo Sammarco. Local Inference Manager (LIM), version 6.2.0. See `CITATION.cff` for machine-readable metadata. Citation is appreciated. There is no additional requirement to display a credit in every app or chat.
+**Suggested citation** — Carmelo Sammarco. Local Inference Manager (LIM), version 6.2.1. See `CITATION.cff` for machine-readable metadata. Citation is appreciated. There is no additional requirement to display a credit in every app or chat.
 
 **LM Studio** is separately installed and subject to its [own terms](https://lmstudio.ai/app-terms). LIM uses the public CLI and local HTTP API for model management. The separate EXO identification step described under Model Library can compare user-owned weight files in the default models folder, read-only. No LM Studio application, runtime or library is redistributed.
 
@@ -1293,7 +1301,7 @@ node tests/lim-loopback.mjs
 node tests/router-local.mjs
 ```
 
-For a local installation archive, run `npm pack --ignore-scripts` in the same directory. npm includes the package scope in its generated filename. The distributed file is named `local-inference-manager-6.2.0.tgz`. Verify the archive contains the manifest, preset, drivers, third-party notices and this README. Do not include an installation's working directories.
+For a local installation archive, run `npm pack --ignore-scripts` in the same directory. npm includes the package scope in its generated filename. The distributed file is named `local-inference-manager-6.2.1.tgz`. Verify the archive contains the manifest, preset, drivers, third-party notices and this README. Do not include an installation's working directories.
 
 [Back to tasks](#find-your-task)
 

@@ -16,7 +16,7 @@ node tests/router-local.mjs
 npm pack --offline --ignore-scripts
 ```
 
-npm prefixes the tarball name with the package scope. Rename it to local-inference-manager-6.2.0.tgz for this release. Keep the archive compressed for Harness. Git preserves exact bytes under plugin/ so the existing license texts retain their line endings. Install only one plugin version.
+npm prefixes the tarball name with the package scope. Rename it to local-inference-manager-6.2.1.tgz for this release. Keep the archive compressed for Harness. Git preserves exact bytes under plugin/ so the existing license texts retain their line endings. Install only one plugin version.
 
 ## Worker
 
@@ -51,6 +51,10 @@ To reproduce the hosted CPU test on macOS, run `LIM_TEST_RPC_DEVICE=CPU node scr
 - runtime/backend.tar.gz contains CMake, ggml and rpc-server.cpp sources. Inspect in an empty directory with `tar -xzf runtime/backend.tar.gz`. If replacing it, review the protocol, compatibility, license files and hashes. The application uses this same source archive for optional hardware builds.
 - Keep Cargo.lock and package-lock.json with the sources. The [license inventory](LICENSES.md) covers the pinned dependencies.
 
+## Update compatibility
+
+Keep the plugin package name, entry points and the `local-inference-manager-X.Y.Z.tgz` filename stable. The updater checks the published asset digest and the matching SHA256SUMS line. A new dependency, installation script or platform requirement calls for manual review. Test a new version on an isolated profile, including a failed install and a recovery. Never publish a dummy release to exercise notifications.
+
 ## Workflows
 
 The [plugin](../.github/workflows/plugin.yml), [Worker](../.github/workflows/worker.yml) and [audit](../.github/workflows/audit.yml) workflows describe the test environments. The Worker job sets `LIM_OUTPUT` to `../Builds/Worker`. The [release workflow](../.github/workflows/release.yml) packages the outputs and checksums. Its tag path creates a draft for review. Publishing is a separate action.
@@ -66,12 +70,12 @@ The [plugin](../.github/workflows/plugin.yml), [Worker](../.github/workflows/wor
 
 On main, the [site workflow](../.github/workflows/pages.yml) also runs for changes to the site, guides, root README, release notes and selected component documentation. It looks up published assets. A draft does not change the download target.
 
-### Publish LIM 6.2.0 with GitHub Desktop
+### Publish LIM 6.2.1 with GitHub Desktop
 
 1. Open the clone on **main**, fetch and pull. Keep its hidden .git directory intact. Copy only the reviewed changes from Source. Exclude model files, builds, dependencies, local caches and release archives.
-2. Review **Changes**. Verify plugin/package.json is 6.2.0 and worker/package.json is 1.0.4. Commit to main, then **Push origin**. Wait for the branch checks.
+2. Review **Changes**. Verify plugin/package.json is 6.2.1 and worker/package.json is 1.0.4. Commit to main, then **Push origin**. Wait for the branch checks.
 3. For an optional rehearsal, run **Actions → Draft release → Run workflow** on main. Inspect the verified-candidates artifact. This run does not publish or create a release.
-4. In **History**, right-click the reviewed commit, choose **Create Tag…**, enter `lim-v6.2.0` and push the tag to origin. Do not tag the Worker separately.
+4. In **History**, right-click the reviewed commit, choose **Create Tag…**, enter `lim-v6.2.1` and push the tag to origin. Do not tag the Worker separately.
 5. Check the tag run of **Draft release**. Under **Releases**, edit its draft. Check the six packages and SHA256SUMS, the version and the release notes before choosing **Publish release**. Keep the two automatically generated source links separate from the six packages.
 6. Verify **Documentation site** finishes after publication. If needed, run it manually on main. Open the public download links and check the archive against the published SHA256SUMS.
 

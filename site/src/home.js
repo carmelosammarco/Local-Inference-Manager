@@ -142,3 +142,19 @@ const cluster = group('.network', (i) => {
   )
 })
 cluster(0)
+
+// Demonstration only. The site never attempts to access a local installation.
+const updateDescriptions = [
+  'LIM checks GitHub once a day when idle. You can also check manually.',
+  'Read the release notes, ask for a reminder tomorrow or skip this version.',
+  'After you confirm, LIM checks the package identity and SHA-256 and prepares a recovery copy.',
+  'Save your work and choose Update and restart. Cancelling quit cancels the update.',
+]
+const updateSteps = all('[data-update-step]')
+updateSteps.forEach((button, index) => {
+  button.onclick = () => {
+    updateSteps.forEach((item) => item.setAttribute('aria-pressed', String(item === button)))
+    $('.demo-meter').style.setProperty('--stage', (index + 1) * 25 + '%')
+    $('#update-caption').textContent = updateDescriptions[index]
+  }
+})

@@ -2,20 +2,21 @@
 
 # Verification and limits
 
-**Local Inference Manager 6.2.0 · LIM Worker 1.0.4** · [Release files](https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.2.0) · [Release workflow](https://github.com/carmelosammarco/Local-Inference-Manager/actions/workflows/release.yml)
+**Local Inference Manager 6.2.1 · LIM Worker 1.0.4** · [Release files](https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.2.1) · [Release workflow](https://github.com/carmelosammarco/Local-Inference-Manager/actions/workflows/release.yml)
 
 ## What is checked
 
 | Component | Evidence | Scope |
 |---|---|---|
 | Plugin | Node regression tests, 7 Python tests, 30 loopback cases and a separate Colibrì gateway isolation check | Request handling and integration behavior with test fixtures |
+| Plugin updates | Stable release selection, skip and reminder persistence, integrity checks, offline handling, archive validation, parent/child process detection, cancellation, launch verification and a single bounded retry | Automated fixtures. Verify the complete quit and reopen cycle on a disposable Desktop profile before a public rollout. |
 | Worker | Archive checks, isolated startup, inventory parsing, RPC HELLO, status and shutdown | Local pairing, exclusive access, busy state and release after disconnect |
 | Distribution | [Build jobs](../.github/workflows/worker.yml) on macOS, Ubuntu and Windows | Native packaging, including a Windows installation check |
 | Dependencies | [Audit](../.github/workflows/audit.yml) and [license inventory](LICENSES.md) | Locked versions, bundled notices and source materials |
 
 ## Verify a download
 
-Download [SHA256SUMS](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.0/SHA256SUMS) from the same trusted release. It covers the plugin TGZ, Mac DMG, Linux DEB and AppImage, and Windows installer and portable ZIP. GitHub also provides source archives separately. Compare the chosen file with its own entry before installation.
+Download [SHA256SUMS](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.1/SHA256SUMS) from the same trusted release. It covers the plugin TGZ, Mac DMG, Linux DEB and AppImage, and Windows installer and portable ZIP. GitHub also provides source archives separately. Compare the chosen file with its own entry before installation.
 
 ## Check the experience on your hardware
 
