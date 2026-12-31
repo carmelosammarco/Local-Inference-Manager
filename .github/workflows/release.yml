@@ -1,6 +1,11 @@
 name: Draft release
 on:
   workflow_dispatch:
+    inputs:
+      force_worker_build:
+        description: Rebuild all Worker packages even when reuse is safe
+        type: boolean
+        default: false
   push:
     tags: ['lim-v*', 'worker-v*']
 permissions:
@@ -11,29 +16,63 @@ jobs:
   plugin:
     needs: audit
     uses: ./.github/workflows/plugin.yml
-  worker:
+  plan:
     needs: audit
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      reuse: ${{ steps.worker.outputs.reuse }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify the previous stable Worker or request native builds
+        id: worker
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          FORCE_BUILD: ${{ inputs.force_worker_build || startsWith(github.ref, 'refs/tags/worker-v') }}
+        run: node .github/ci/worker.mjs
+      - uses: actions/upload-artifact@v6
+        if: steps.worker.outputs.reuse == 'true'
+        with:
+          name: worker-reused
+          path: reuse-worker/
+          if-no-files-found: error
+  worker:
+    needs: plan
     uses: ./.github/workflows/worker.yml
+    with:
+      reuse: ${{ needs.plan.outputs.reuse == 'true' }}
   draft:
-    needs: [plugin, worker]
+    needs: [plugin, worker, plan]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v7
+        with:
+          name: plugin
+          path: artifacts/plugin
       - uses: actions/download-artifact@v7
         with:
           path: artifacts
-          merge-multiple: true
+          pattern: ${{ needs.plan.outputs.reuse == 'true' && 'worker-reused' || 'worker-native-*' }}
       - name: Validate release assets
         run: |
-          mkdir dist
-          find artifacts -type f \( -name '*.tgz' -o -name '*.dmg' -o -name '*.deb' -o -name '*.AppImage' -o -name '*.exe' -o -name '*.zip' \) -exec cp {} dist/ \;
-          cd dist
-          for ext in tgz dmg deb AppImage exe zip; do
-            test "$(find . -name "*.$ext" | wc -l)" -eq 1
-          done
-          sha256sum ./* > SHA256SUMS
+          node .github/ci/validate.mjs
+          (cd dist && sha256sum --check SHA256SUMS)
+          echo '### Six validated packages' >> "$GITHUB_STEP_SUMMARY"
+          cat dist/SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v6
         with:
           name: verified-candidates
@@ -49,3 +88,24 @@ jobs:
             *) echo "Tag does not match package versions"; exit 1 ;;
           esac
           gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "LIM $lim and LIM Worker $worker" --notes-file CHANGELOG.md
+
+  report:
+    needs: [audit, plan, plugin, worker, draft]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Summarize checks and cancellation status
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PYTHON'
+          import json, os
+          jobs = json.loads(os.environ["RESULTS"])
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as out:
+              print("### Release checks", file=out)
+              for job, info in jobs.items():
+                  print(f"- {job} — {info['result']}", file=out)
+              if any(info["result"] != "success" for info in jobs.values()):
+                  print("Open the first failed or cancelled job. Check runner allocation before diagnosing a test failure.", file=out)
+                  raise SystemExit(1)
+          PYTHON

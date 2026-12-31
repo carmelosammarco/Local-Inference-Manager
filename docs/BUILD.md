@@ -57,28 +57,33 @@ Keep the plugin package name, entry points and the `local-inference-manager-X.Y.
 
 ## Workflows
 
-The [plugin](../.github/workflows/plugin.yml), [Worker](../.github/workflows/worker.yml) and [audit](../.github/workflows/audit.yml) workflows describe the test environments. The Worker job sets `LIM_OUTPUT` to `../Builds/Worker`. The [release workflow](../.github/workflows/release.yml) packages the outputs and checksums. Its tag path creates a draft for review. Publishing is a separate action.
-
-### Push and release events
-
-| Event | Actions result | GitHub release |
+| Event | Checks and output | Published release |
 |---|---|---|
-| Branch push affecting only the root README or `docs/` | License audit and the documentation site on main | Unchanged |
-| Branch push including `plugin/` or `worker/` | Audit and the build for each affected component, including Markdown changes | Unchanged |
-| Run **Draft release** manually on `main` | Audit, both builds and a `verified-candidates` artifact with six packages and checksums | No draft |
-| Push a new matching `lim-v*` or `worker-v*` tag | Both builds and validation must succeed. The tag must match the corresponding package version. | Draft with both components and notes from `CHANGELOG.md` |
+| Push to a branch | License audit and release safeguards. Plugin and Worker builds run for changes to their respective trees or workflow files. | Unchanged |
+| Push site or documentation changes to main | Documentation site builds, deploys and verifies public links against the published release. | Unchanged |
+| Run **Draft release** manually on main | Audit, package selection, native checks and a downloadable verified-candidates artifact with six packages and SHA256SUMS. | No draft or publication |
+| Push a new matching lim-vX.Y.Z or worker-vX.Y.Z tag | The same checks plus version matching and a draft with both components and the changelog. | Manual publication required |
+| Publish a stable release | Pages checks the published tag, packages and public links. | Downloads follow the new stable release |
 
-On main, the [site workflow](../.github/workflows/pages.yml) also runs for changes to the site, guides, root README, release notes and selected component documentation. It looks up published assets. A draft does not change the download target.
+### Runner selection
 
-### Publish LIM 6.3.0 with GitHub Desktop
+[Plugin build](../.github/workflows/plugin.yml) runs the portable Node.js suite, Python tests, loopback gateways and offline npm packaging on Ubuntu 24.04. A guard checks the names of all five Apple-only skips. Keep that list and the macOS test selection in sync. A plugin-only branch push covers portable behavior. Use the release rehearsal to include Apple silicon.
 
-1. Open the clone on **main**, fetch and pull. Keep its hidden .git directory intact. Copy only the reviewed changes from Source. Exclude model files, builds, dependencies, local caches and release archives.
-2. Review **Changes**. Verify plugin/package.json is 6.3.0 and worker/package.json is 1.0.4. Commit to main, then **Push origin**. Wait for the branch checks.
-3. For an optional rehearsal, run **Actions → Draft release → Run workflow** on main. Inspect the verified-candidates artifact. This run does not publish or create a release.
-4. In **History**, right-click the reviewed commit, choose **Create Tag…**, enter `lim-v6.3.0` and push the tag to origin. Do not tag the Worker separately.
-5. Check the tag run of **Draft release**. Under **Releases**, edit its draft. Check the six packages and SHA256SUMS, the version and the release notes before choosing **Publish release**. Keep the two automatically generated source links separate from the six packages.
-6. Verify **Documentation site** finishes after publication. If needed, run it manually on main. Open the public download links and check the archive against the published SHA256SUMS.
+[Worker build](../.github/workflows/worker.yml) runs the Apple test files on one macOS 15 ARM64 runner per release run, with zero skips allowed. Full builds use that same runner for native macOS packaging and RPC checks. Ubuntu and Windows produce the other installers. The output directory is controlled by LIM_OUTPUT. The [audit](../.github/workflows/audit.yml), package selection, checksum validation and job summary run on Ubuntu.
 
-For documentation alone, push the branch without a tag. Review build artifacts under **Actions**. The README on the branch updates immediately after the push. Existing release notes, tagged sources and downloadable packages retain their original contents.
+### When Worker packages can be reused
+
+[Draft release](../.github/workflows/release.yml) always packages the plugin. It can reuse the complete set of five Worker binaries from the latest stable release in the official repository. The prior tag must be an ancestor with a successful tag workflow. The Worker version, source tree, packaging workflow, attribution files, Git attributes and relevant RPC drivers must be unchanged. The resolver checks each download against GitHub's SHA-256 digest and the published manifest. Reuse preserves the original binaries. It skips native Worker compilation and RPC execution while retaining Apple plugin checks.
+
+Missing evidence, a failed download or any changed input selects a full build. A Worker tag always requests a full build. For a manual rehearsal, select **Rebuild all Worker packages** to exercise native builds and RPC even when reuse is available. The switch applies only to that run. See **Worker selection** in the run summary.
+
+### Release checklist for GitHub Desktop
+
+1. Fetch and pull main. Preserve the clone's hidden .git folder. Copy reviewed source changes including .github. Exclude builds, dependencies, caches, models and archives.
+2. Review **Changes**, commit and **Push origin**. For documentation or CI maintenance, stop after checking the branch workflows. Keep existing tags intact.
+3. Before releasing software, update the relevant version, guides and changelog. Run **Actions → Draft release → Run workflow** on main. Inspect verified-candidates and verify its SHA256SUMS. Confirm the tested commit is still the one you intend to tag.
+4. In **History**, right-click that commit and choose **Create Tag…**. Use a new lim-vX.Y.Z or worker-vX.Y.Z matching the changed package and push the tag. One tag includes both components.
+5. Review the draft, its six packages, SHA256SUMS and notes. GitHub lists two source archives separately. Publish as the latest stable release. Monitor **Documentation site** through the public verification job.
+6. If a job is cancelled before any steps start, inspect runner allocation and annotations. Retry failed jobs after capacity returns. For a test failure, inspect the first failing step. If Pages still shows stale links, compare the released tag, latest release, package digests and main manifests before rerunning the site workflow.
 
 [Verification scope](VERIFICATION.md) · [Release notes](../CHANGELOG.md)

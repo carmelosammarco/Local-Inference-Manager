@@ -18,6 +18,9 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '26'
+      - name: Test release safeguards
+        working-directory: .
+        run: node --test .github/ci/*.test.mjs
       - run: |
           rustup default stable
           cargo fetch --locked

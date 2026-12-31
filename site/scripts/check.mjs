@@ -50,7 +50,11 @@ assert.equal(
   6,
 )
 const release=JSON.parse(readFileSync('src/release.json','utf8'))
-assert.equal(release.tag,'lim-v'+release.plugin)
+assert.ok(release.tag==='lim-v'+release.plugin || release.tag==='worker-v'+release.worker)
+if (process.env.LIM_RELEASE==='verified') {
+  assert.deepEqual(release,JSON.parse(readFileSync('../release-target.json','utf8')))
+  assert.equal(release.tag,process.env.EXPECTED_TAG)
+}
 assert.equal(release.downloads.length,7)
 assert.equal(new Set(release.downloads.slice(1,6).map(url=>url.match(/Worker-(\d+\.\d+\.\d+)-/)?.[1])).size,1)
 for(const href of release.downloads)assert(home.some(e=>e.href===href),'Missing download '+href)

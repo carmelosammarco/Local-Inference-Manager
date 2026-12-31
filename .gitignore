@@ -10,3 +10,9 @@
 *.exe
 *.log
 .env
+
+# Local release verification outputs
+/release-target.json
+/reuse-worker/
+/artifacts/
+/dist/

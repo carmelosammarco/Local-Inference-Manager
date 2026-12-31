@@ -7,6 +7,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - '.github/ci/**'
       - 'docs/**'
       - 'plugin/*.md'
       - 'plugin/icon.svg'
@@ -22,9 +23,14 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    if: github.event_name != 'release' || !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.target.outputs.tag }}
+      revision: ${{ steps.checkout.outputs.commit }}
     steps:
       - uses: actions/checkout@v6
+        id: checkout
         with:
           ref: main
           persist-credentials: false
@@ -33,19 +39,36 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: site/package-lock.json
+      - name: Resolve stable release and verify checksums
+        id: target
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          EXPECTED_TAG: ${{ github.event.release.tag_name }}
+        run: node .github/ci/pages.mjs resolve
       - run: npm ci
         working-directory: site
       - run: npm run build
         working-directory: site
         env:
           ASTRO_TELEMETRY_DISABLED: '1'
-          LIM_RELEASE: latest
+          LIM_RELEASE: verified
+          EXPECTED_TAG: ${{ steps.target.outputs.tag }}
+      - name: Confirm the release is still current
+        env:
           GITHUB_TOKEN: ${{ github.token }}
+        run: node .github/ci/pages.mjs confirm
+      - uses: actions/upload-artifact@v6
+        with:
+          name: pages-target
+          path: release-target.json
+          if-no-files-found: error
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site/dist
   deploy:
     needs: build
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -56,3 +79,26 @@ jobs:
     steps:
       - uses: actions/deploy-pages@v5
         id: deployment
+
+  verify:
+    needs: [build, deploy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.build.outputs.revision }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@v7
+        with:
+          name: pages-target
+      - name: Verify public homepage and installation guide after cache propagation
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.url }}
+          EXPECTED_TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          node .github/ci/pages.mjs verify
+          echo "Public links confirmed for $EXPECTED_TAG" >> "$GITHUB_STEP_SUMMARY"

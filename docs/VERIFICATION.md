@@ -11,7 +11,8 @@
 | Plugin | Node regression tests, 7 Python tests, 30 loopback cases plus 16 automatic and manual budget checks and a separate Colibrì gateway isolation check | Request handling and integration behavior with test fixtures |
 | Plugin updates | Stable release selection, skip and reminder persistence, integrity checks, offline handling, archive validation, parent/child process detection, cancellation, launch verification and a single bounded retry | Automated fixtures. Verify the complete quit and reopen cycle on a disposable Desktop profile before a public rollout. |
 | Worker | Archive checks, isolated startup, inventory parsing, RPC HELLO, status and shutdown | Local pairing, exclusive access, busy state and release after disconnect |
-| Distribution | [Build jobs](../.github/workflows/worker.yml) on macOS, Ubuntu and Windows | Native packaging, including a Windows installation check |
+| Distribution | [Build jobs](../.github/workflows/worker.yml) on macOS, Ubuntu and Windows | Full builds check native packaging and Windows installation. Reuse checks ancestry, build inputs and the five published binaries. |
+| Release and site | [Build and release guide](BUILD.md) | Validate the plugin manifest, six package names and checksums, then check the public homepage and installation guide after deployment. |
 | Dependencies | [Audit](../.github/workflows/audit.yml) and [license inventory](LICENSES.md) | Locked versions, bundled notices and source materials |
 
 ## Release checks for 6.3.0

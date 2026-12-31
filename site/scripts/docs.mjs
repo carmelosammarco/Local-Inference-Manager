@@ -19,22 +19,16 @@ let assets = [
   ].map((end) => 'LIM-Worker-' + worker + '-' + end),
   'SHA256SUMS',
 ]
-if (process.env.LIM_RELEASE === 'latest') {
-  const r = await fetch('https://api.github.com/repos/' + repo + '/releases/latest', {
-    headers: process.env.GITHUB_TOKEN ? { Authorization: 'Bearer ' + process.env.GITHUB_TOKEN } : {},
-  })
-  if (!r.ok) throw Error('Release lookup failed ' + r.status)
-  const data = await r.json()
-  tag = data.tag_name
-  if (!/^lim-v\d+\.\d+\.\d+$/.test(tag) || data.draft || data.prerelease) throw Error('Expected a stable LIM release')
-  const names = data.assets.filter(a=>a.size>0 && a.state==='uploaded').map((a) => a.name)
-  assets = assets.map((a) => {
-    const name = names.find(
-      (n) => n.replace(/\d+\.\d+\.\d+/, 'VERSION') === a.replace(/\d+\.\d+\.\d+/, 'VERSION'),
-    )
-    if (!name) throw Error('Missing published package for ' + a)
-    return name
-  })
+if (process.env.LIM_RELEASE === 'verified') {
+  const target = JSON.parse(text('release-target.json'))
+  if (target.tag !== process.env.EXPECTED_TAG) throw Error('Wrong release target')
+  tag = target.tag
+  assets = target.downloads.map(url => url.split('/').pop())
+} else if (process.env.LIM_RELEASE === 'latest') {
+  const {resolveRelease} = await import('../../.github/ci/pages.mjs')
+  const target = await resolveRelease()
+  tag = target.tag
+  assets = target.downloads.map(url => url.split('/').pop())
 }
 const version = (name) => name.match(/\d+\.\d+\.\d+/)[0]
 write(

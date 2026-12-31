@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
   push:
     branches: ['**']
-    paths: ['plugin/**', '.github/workflows/plugin.yml']
+    paths: ['plugin/**', '.github/ci/skips.mjs', '.github/workflows/plugin.yml']
 permissions:
   contents: read
 jobs:
   package:
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: plugin
@@ -18,12 +18,16 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '26'
-      - run: |
-          node --test tests/*.test.mjs
+      - name: Portable plugin tests and local gateways
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap tests/*.test.mjs | tee "$RUNNER_TEMP/lim.tap"
+          node ../.github/ci/skips.mjs "$RUNNER_TEMP/lim.tap"
           python3 -B -m unittest discover -s tests -p '*.py'
           node tests/lim-loopback.mjs
           node tests/router-local.mjs
-      - run: |
+      - name: Package the portable plugin files
+        run: |
           v=$(node -p "require('./package.json').version")
           file=$(npm pack --silent --offline --ignore-scripts)
           mv "$file" "local-inference-manager-$v.tgz"
