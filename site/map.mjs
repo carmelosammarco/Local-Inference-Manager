@@ -18,6 +18,15 @@ export const sections = {
     ),
   ),
   'Distributed inference': { 'distributed-inference': 'EXO & llama.cpp RPC', worker: 'LIM Worker' },
+  'In depth': {
+    'engine-capabilities': 'Engine capabilities',
+    'cache-explained': 'Understanding cache reuse',
+    'tuning': 'Tune for this Mac',
+    'diagnostics': 'Diagnose a slow request',
+    'architecture': 'How LIM handles a turn',
+    'engine-integration': 'Engine integration checklist',
+    'privacy': 'Local data and network access',
+  },
   Reference: {
     troubleshooting: 'Troubleshooting',
     plugin: 'Plugin manual',

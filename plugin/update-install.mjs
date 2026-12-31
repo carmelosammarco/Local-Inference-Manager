@@ -362,6 +362,14 @@ export async function afterQuit(dir, job, reopen = true, hooks = {}) {
     version: job.next,
     ...(result === 'manual' ? { backup: job.backup.file } : {}),
   }
+  if (result === 'installed' && job.pkg && job.backup) {
+    try {
+      atomic(join(dirname(job.pkg.file),'lim-installed.json'), JSON.stringify({
+        id:job.id,time:Date.now(),profile:profileInfo(job.root,job.next),
+        files:[{version:job.previous,digest:job.backup.digest},{version:job.next,digest:job.pkg.digest}]
+      }))
+    } catch {} // Untagged history is always kept.
+  }
   const file = join(dir, 'result.json')
   atomic(file, JSON.stringify(receipt))
   unlinkSync(pending)

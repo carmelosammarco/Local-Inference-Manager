@@ -2,7 +2,7 @@
 
 # Updates & recovery
 
-LIM 6.2.1 introduces update checks for the **Harness plugin on macOS**. Install 6.2.1 manually if you are using an earlier release. From then on, open **Settings → Local Inference Manager** and choose the version badge in Overview. The gear in a LIM chat can also show a small notification dot. Open it to reach the same dashboard.
+LIM 6.2.1 introduced update checks for the **Harness plugin on macOS**. If you are using an earlier version, install the latest stable TGZ manually. From then on, open **Settings → Local Inference Manager** and choose the version badge in Overview. The gear in a LIM chat can also show a small notification dot. Open it to reach the same dashboard.
 
 ## Choose when to update
 
@@ -45,10 +45,16 @@ The built-in install path targets a standard Desktop profile with one enabled, l
 | Previous plugin restored | The CLI or installed-file check failed. The helper reinstalled the recovery archive. Verify the badge before retrying. |
 | Harness fails to load LIM | Open Plugins and install the recovery TGZ or a known-good official version. Do not delete the profile, model library or engine folders. |
 
+## Verify the restart
+
+![Version badge and actions for a simulated update](assets/screenshots/updates.png)
+
+*Example with simulated release data.* Open Overview after the restart. **Update installed** means the helper verified the installation. **Update confirmed** means the matching plugin also handled a dashboard request. Check the version badge. Engine health is a separate check.
+
 ## Storage and recovery
 
 In Finder press **⇧⌘G** and enter `~/.dsh/lim-updates`. Each installation has a separate folder. Its preferences include the last check, release metadata and dismissal choices. The helper records its outcome in `result.json`. The matching `reopen.json` records the macOS launch check and attempt count. Each prepared update has a `release-*` directory holding the previous plugin archive and the verified download. The previous version is the lower version number in that directory.
 
-Keep the active archive in place. Harness can retain a file reference to it. Recovery covers plugin files, not a backup of your whole Harness profile. If the CLI reports failure or the installed version or entry points differ, the helper attempts to restore the previous plugin. A problem that only appears when Harness loads the new code can still require manual recovery.
+Keep the active archive in place. Starting with updates prepared by 6.3.0, LIM can remove older update folders after confirmation when both archives match their recorded checksums and the profile no longer references them. It keeps the current recovery pair, unmarked older updates, modified folders and anything it cannot verify. Harness can retain a file reference to it. Recovery covers plugin files, not a backup of your whole Harness profile. If the CLI reports failure or the installed version or entry points differ, the helper attempts to restore the previous plugin. A problem that only appears when Harness loads the new code can still require manual recovery.
 
 [Release history](https://github.com/carmelosammarco/Local-Inference-Manager/releases) · [Verification](VERIFICATION.md) · [Troubleshooting](TROUBLESHOOTING.md)

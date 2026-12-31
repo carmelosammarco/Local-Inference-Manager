@@ -2,7 +2,7 @@
 
 [Plugin manual](README.md#external-compute) · [Worker installation](https://github.com/carmelosammarco/Local-Inference-Manager/blob/main/worker/README.md) · [License inventory](https://github.com/carmelosammarco/Local-Inference-Manager/blob/main/docs/LICENSES.md)
 
-**LIM 6.2.1** includes an integrated llama.cpp Worker role for Macs running Harness. **LIM Worker 1.0.4** is a separate desktop app for contributors without Harness. Its installers are distributed as [release assets](https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.2.1). The plugin archive contains no standalone installer.
+**LIM 6.3.0** includes an integrated llama.cpp Worker role for Macs running Harness. **LIM Worker 1.0.4** is a separate desktop app for contributors without Harness. Its installers are distributed as [release assets](https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.3.0). The plugin archive contains no standalone installer.
 
 ## Verify the package
 

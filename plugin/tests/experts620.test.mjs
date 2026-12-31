@@ -231,3 +231,34 @@ test('one memory snapshot drives Auto, trial selection and validation across Mac
     for(const x of plans)if(x.target!=null)assert.ok(x.target<=budget(gb*GiB,8192))
   }
 })
+test('Complete uses three independent rounds and keeps the original profile',async()=>{
+ const {manager,r}=fixture(),saved=r.profile
+ let n=0
+ await calibrate(manager,r,'demo',async()=>[{ms:[101,950,99][n++%3],tokens:40,first:12}],memory,ram,'complete')
+ assert.ok(r.calibration.rows.length>=2)
+ for(const x of r.calibration.rows)assert.deepEqual([x.samples,x.ms,x.spread],[3,101,851])
+ assert.equal(r.profile,saved)
+})
+test('Complete checks pressure between rounds and never resumes an unsafe load',async()=>{
+ const {manager,r}=fixture()
+ let n=0
+ await assert.rejects(calibrate(manager,r,'demo',async()=>{n++;return [{ms:100,tokens:40,first:10}]},
+ async()=>({pressure:n?2:1,swap:.1}),ram,'complete'),/protect memory/)
+ assert.equal(n,1)
+ assert.equal(r.ready,false)
+ assert.equal(r.calibration,undefined)
+})
+
+test('Quick memory exclusions protect Complete with the same profile until expiry',async()=>{
+  const {manager,r}=fixture()
+  const probe=async()=>[{tokens:40,ms:100,first:12}]
+  let reads=0
+  await calibrate(manager,r,'demo',probe,async()=>({pressure:1,swap:++reads>=10?.4:0}),ram)
+  assert.equal(r.expertPressure.size,6144)
+  await calibrate(manager,r,'demo',probe,memory,ram,'complete')
+  assert.ok(r.calibration.skipped.some(x=>x.reason.includes('Recent memory')))
+  assert.equal(r.calibration.rows.length,2)
+  r.expertPressure.until=0
+  await calibrate(manager,r,'demo',probe,memory,ram)
+  assert.equal(r.calibration.rows.length,3)
+})

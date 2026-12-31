@@ -26,7 +26,8 @@ if (process.env.LIM_RELEASE === 'latest') {
   if (!r.ok) throw Error('Release lookup failed ' + r.status)
   const data = await r.json()
   tag = data.tag_name
-  const names = data.assets.map((a) => a.name)
+  if (!/^lim-v\d+\.\d+\.\d+$/.test(tag) || data.draft || data.prerelease) throw Error('Expected a stable LIM release')
+  const names = data.assets.filter(a=>a.size>0 && a.state==='uploaded').map((a) => a.name)
   assets = assets.map((a) => {
     const name = names.find(
       (n) => n.replace(/\d+\.\d+\.\d+/, 'VERSION') === a.replace(/\d+\.\d+\.\d+/, 'VERSION'),
@@ -48,7 +49,7 @@ write(
 rmSync(output, { recursive: true, force: true })
 mkdirSync(output + 'engines', { recursive: true })
 rmSync('public/media', { recursive: true, force: true })
-for (const name of ['assistant', 'chat', 'expert-memory', 'lib', 'model', 'overview', 'picker', 'rpc', 'worker']) {
+for (const name of ['assistant', 'chat', 'expert-memory', 'lib', 'model', 'overview', 'picker', 'rpc', 'worker', 'updates']) {
   cpSync('../docs/assets/screenshots/' + name + '.png', 'public/media/screenshots/' + name + '.png')
 }
 for (const name of ['cluster', 'request']) {
@@ -78,6 +79,8 @@ page(
 
 - [Tune llama.cpp expert memory](${base}docs/engines/llama-cpp/#expert-memory).
 - [Compare the nine engines](${base}#engines) by model format and capability.
+- [Tune llama.cpp on this Mac](${base}docs/tuning/) and [trace a slow turn](${base}docs/diagnostics/).
+- [Check cache evidence](${base}docs/cache-explained/) or [compare capabilities](${base}docs/engine-capabilities/).
 - [Understand memory use and cache reuse](${base}docs/performance/).
 - [Explore EXO and llama.cpp RPC](${base}docs/distributed-inference/) or [pair a Worker](${base}docs/worker/).
 
@@ -127,8 +130,8 @@ for (const [id, file] of Object.entries(files)) {
     .replace(/\n---\n+\[All guides\][^\n]*\s*$/, '')
     .replace(/\]\(([^)\s]+)\)/g, (_, href) => '](' + url(href) + ')')
     .replace(/src="([^"]+)"/g, (_, href) => 'loading="lazy" src="' + url(href) + '"')
-  const notice = published !== plugin && ['installation','plugin','updates','changes'].includes(id)
-    ? '**Release status** · Downloads currently serve LIM ' + published + '. The plugin updater requires LIM ' + plugin + ' or later.\n\n'
+  const notice = published !== plugin && id !== 'worker'
+    ? '**Release status** · Downloads currently serve LIM ' + published + '. This guide describes LIM ' + plugin + '. The updater requires 6.2.1 or later.\n\n'
     : ''
   page(id, title, notice + body)
 }

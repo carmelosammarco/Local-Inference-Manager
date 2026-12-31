@@ -117,7 +117,9 @@ group('.filters', (i, filters) => {
   list.forEach(
     (b) =>
       (b.hidden =
-        i === 4
+        i === 6 ? b.dataset.experts !== 'yes'
+          : i === 5 ? b.dataset.disk !== 'yes'
+          : i === 4
           ? b.dataset.remote !== 'yes'
           : i !== 0 && !b.dataset.format.includes(filters[i].textContent)),
   )

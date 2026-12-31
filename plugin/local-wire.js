@@ -1,4 +1,4 @@
-import {takeRequest,shape,delivered,checkAllocation} from './health.js'
+import {takeRequest,shape,delivered,checkAllocation,tokenEvidence} from './health.js'
 // Harness boundary only. Engines own their payloads, launch options and native state.
 import { createServer } from 'node:http'
 import { randomUUID } from 'node:crypto'
@@ -9,34 +9,8 @@ import { compactRuntime, compactSelections } from './compact.js'
 import { localTitle, prefix } from './cache.js'
 import { plainTurn } from './recovery.js'
 import { suffix, continuationHint } from './continuation.js'
-// Only ratios from successful, comparable turns. Never retain message text.
-const inputBytes=b=>Buffer.byteLength(JSON.stringify([b.messages,b.tools]))
-export function sampleInput(r,b,count,bytes){
-  if(!Number.isSafeInteger(count)||count<256||!b.model)return
-  const size=bytes??inputBytes(b)
-  const ratio=count/size
-  if(!Number.isFinite(ratio)||ratio<0.08||ratio>1.3)return
-  const key=sampleKey(r,b)
-  if(r.estimator?.key!==key)r.estimator={key,ratios:[]}
-  const a=r.estimator.ratios
-  a.push(ratio)
-  if(a.length>6)a.shift()
-}
-function sampleKey(r,b){
-  return JSON.stringify([b.model,r.context,r.profile.ctx,r.profile.thinking,!!b.tools?.length])
-}
-export function budget(r, b, bytes) {
-  const size=bytes??inputBytes(b)
-  const samples=r.estimator?.key===sampleKey(r,b)?r.estimator.ratios:[]
-  // A single atypical prompt must not exhaust the next request's budget.
-  const typical=samples.length>=3?[...samples].sort((a,b)=>a-b)[Math.floor(samples.length/2)]:0
-  const factor=Math.max(1/2.6,Math.min(0.65,typical*1.08))
-  const used=Math.ceil(size*factor)+b.messages.length*5+48
-  const free = Math.min(r.context || r.profile.ctx, r.profile.ctx) - used
-  if (free < 32) throw Error('Context almost full. Compact the chat or increase the profile context.')
-  const explicit = b.max_completion_tokens ?? b.max_tokens
-  return Math.floor(Math.min(r.profile.max || 8192, explicit > 0 ? explicit : Infinity, free))
-}
+import {inputBytes,budget,sampleInput,sampleKey} from './core/budget.js'
+export {budget,sampleInput}
 export function filter(r, b, h, engine) {
   const secret = engine.modeKey
   const job = {
@@ -74,7 +48,7 @@ async function* lines(response) {
     str += decoder.decode(buf, { stream: true })
     const parts = str.split('\n')
     str = parts.pop()
-    if (str.length > 8388608) throw Error('Too big an event.')
+    if (str.length > 8388608 || (parts.length && parts.some(line=>line.length>8388608))) throw Error('Too big an event.')
     for (const p of parts) if (p.trim()) yield p.trim()
   }
   str += decoder.decode()
@@ -120,25 +94,34 @@ export async function generate(r, body, signal, emit, trial = false, policy = {}
   const cap = policy.cap
   if (cap != null && (!Number.isSafeInteger(cap) || cap < 1)) throw Error('Invalid response limit.')
   if (cap != null) b.max_completion_tokens = Math.min(cap, wire > 0 ? wire : cap)
+  // Harness can clamp a turn before LIM removes tool schemas and runtime context.
+  // Only a matched automatic session may discard that estimate. Never infer
+  // automatic mode from the numeric value of a small limit.
+  const plain = !trial && !p.thinking && !b.tool_choice && !b.function_call &&
+    plainTurn({body: {...b, max_tokens: undefined, max_completion_tokens: undefined},
+      path: '/v1/chat/completions', marked: true, autoOutput: auto, outputCap: cap},
+      {continuity: true})
+  if (plain && policy.auto === true && !p.max && limits.length === 1) {
+    delete b.max_tokens
+    delete b.max_completion_tokens
+  }
   const resume =
-    !trial &&
-    p.continuation &&
-    !p.max &&
-    !p.thinking &&
-    !b.tool_choice &&
-    !b.function_call &&
-    plainTurn(
-      { body: b, path: '/v1/chat/completions', marked: true, autoOutput: auto, outputCap: cap },
-      { continuity: true },
-    )
+    plain && p.continuation && !p.max && (limits.length < 2 || wire >= 32)
   const totals = {},
     meter = { calls: 0 }
   let all = '',
     reason = 'stop',
     tool = false
+  // For a one-token cutoff, replay the original plain turn once. A streamed
+  // fragment cannot be retracted, so only emit a verified matching suffix.
+  let replay=false
+  const joinTail=(previous,value,n)=>replay
+    ? (value.startsWith(previous)?value.slice(previous.length):'')
+    : suffix(previous,value,n)
+  let measuredBytes=policy.inputSize
   for (let run = 0; run < 3; run++) {
     if(!run)meter.samples=r.estimator?.key===sampleKey(r,b)?r.estimator.ratios.length:0
-    const bytes=(!run&&policy.inputSize)||inputBytes(b)
+    const bytes=measuredBytes||inputBytes(b)
     if(!run)meter.initialBytes=bytes
     const n = budget(r, b,bytes)
     const previous = all
@@ -249,7 +232,7 @@ export async function generate(r, body, signal, emit, trial = false, policy = {}
         text += delta.content
         if (run && !joined) {
           if (text.length < 128 || (text.length < 2048 && previous.includes(text))) continue
-          const tail = suffix(previous, text, n)
+          const tail = joinTail(previous, text, n)
           if (!tail.trim()) {
             meter.resumeStatus = 'repeat-or-boundary'
             reason = 'length'
@@ -266,7 +249,7 @@ export async function generate(r, body, signal, emit, trial = false, policy = {}
     }
     if (!complete) throw Error('Flow interrupted before completion.')
     if (run && !joined && !meter.resumeStatus) {
-      const tail = suffix(previous, text, n)
+      const tail = joinTail(previous, text, n)
       if (!tail.trim()) {
         meter.resumeStatus = 'repeat-or-boundary'
         reason = 'length'
@@ -301,7 +284,7 @@ export async function generate(r, body, signal, emit, trial = false, policy = {}
     }
     if (
       reason !== 'length' ||
-      !resume ||
+      !resume || replay ||
       trial ||
       run === 2 ||
       !text.trim() ||
@@ -321,13 +304,15 @@ export async function generate(r, body, signal, emit, trial = false, policy = {}
     const room =
       Math.min(r.context || p.ctx, p.ctx) - measured.prompt_tokens - measured.completion_tokens - 128
     if (room < 128) break
-    const next = [
+    replay=run===0 && measured.completion_tokens===1 && text.length<=32
+    const next = replay ? body.messages.slice() : [
       ...body.messages,
       { role: 'assistant', content: all },
       { role: 'user', content: continuationHint(all, Math.min(4096, room)) },
     ]
     try {
-      if (budget(r, { ...b, max_tokens: Math.min(4096, room), messages: next }) < 96) break
+      measuredBytes=inputBytes({...b,messages:next})
+      if (budget(r, { ...b, max_tokens: Math.min(4096, room), messages: next },measuredBytes) < 96) break
     } catch {
       break
     }
@@ -401,6 +386,7 @@ export async function openGateway(manager, r, port = r.d.gateway) {
         locked = true
         manager.inflight = true
         manager.lastStreamActivity=Date.now()
+        manager.streamPhase="Preparing request"
       }
       let size = 0
       const bufs = []
@@ -408,7 +394,7 @@ export async function openGateway(manager, r, port = r.d.gateway) {
         if ((size += buf.length) > 33554432) throw Error('Message too big.')
         bufs.push(buf)
       }
-      const b = JSON.parse(Buffer.concat(bufs).toString())
+      const b = JSON.parse((bufs.length===1?bufs[0]:Buffer.concat(bufs)).toString())
       if (title) return localTitle(b, res)
       if (!r.models.some((x) => x.id === b.model) || !Array.isArray(b.messages) || !b.stream)
         throw Error('Check model and stream in Harness.')
@@ -435,6 +421,7 @@ export async function openGateway(manager, r, port = r.d.gateway) {
         r.id = ''
       if (!r.alive || r.id !== b.model || r.dirty) {
         try {
+          manager.streamPhase='Loading model'
           if(r.key==='strata')r.cancelSignal=ac.signal
           try{await r.activate(b.model)}finally{if(r.key==='strata')delete r.cancelSignal}
         } catch (error) {
@@ -453,6 +440,7 @@ export async function openGateway(manager, r, port = r.d.gateway) {
       const received=b.messages.length
       if (!auxiliary && r.key==='omlx' && r.confirmed!==b.model && !r.phases?.load)
         await checkAllocation(undefined,r.protection?.mode())
+      if (locked) manager.streamPhase='Processing prompt'
       const counts = auxiliary?{}:filter(r, b, h, manager.engine)
       const info = {
         model: b.model,
@@ -477,11 +465,12 @@ export async function openGateway(manager, r, port = r.d.gateway) {
       const m = await generate(r, b, ac.signal, write, auxiliary, {
         received,
         inspect: auxiliary ? null : value => { snapshot = value },
-        activity:()=>{manager.lastStreamActivity=Date.now()},
+        activity:()=>{manager.lastStreamActivity=Date.now();manager.streamPhase='Receiving response'},
         inputSize:counts.inputSize,
-        auto: !explicit || h['x-colibri-auto-output'] === secret,
+        auto: !explicit || (!!secret && h['x-colibri-auto-output'] === secret),
         cap: h['x-colibri-output-cap'] == null ? undefined : Number(h['x-colibri-output-cap']),
       })
+      if(m.fromDisk!=null&&!tokenEvidence(m).fromDisk)delete m.fromDisk
       if(auxiliary){
         await write({},m.reason,m.usage)
         res.end('data: [DONE]\n\n')
@@ -511,13 +500,20 @@ export async function openGateway(manager, r, port = r.d.gateway) {
       await write({}, m.reason, Object.keys(m.usage).length ? m.usage : undefined)
       res.end('data: [DONE]\n\n')
     } catch (e) {
-      if (locked && !ac.signal.aborted) r.chatError = r.exoLoadError?.message || 'Sending failed. Verify model and service.'
+      if (locked && !ac.signal.aborted) {
+        const cause = e?.cause?.code || e?.code
+        const failure = res.headersSent ? 'Stream interrupted. Check partial output before retrying.'
+          : cause==='ECONNREFUSED' ? 'Engine unavailable. Check Service and the selected model.'
+          : /Context almost full|reasoning|Invalid response limit|Flow interrupted/.test(e.message) ? e.message
+          : 'Sending failed. Verify model and service.'
+        r.chatError = r.exoLoadError?.message || failure
+      }
       if (!res.destroyed) {
         if (res.headersSent) res.destroy()
         else send(400, { error: { message: e instanceof SyntaxError ? 'Invalid answer.' : e.message } })
       }
     } finally {
-      if (locked) {manager.inflight=false;delete manager.lastStreamActivity
+      if (locked) {manager.inflight=false;delete manager.lastStreamActivity;delete manager.streamPhase
         if(r.key==='splash'&&r.ready&&r.driver?.refresh)void r.driver.refresh(r).catch(()=>{})}
       finish?.()
     }

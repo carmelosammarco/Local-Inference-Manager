@@ -30,7 +30,7 @@ const [major, minor, patch] = plugin.split('.').map(Number)
 const canUpdate = major > 6 || (major === 6 && (minor > 2 || (minor === 2 && patch >= 1)))
 const profiles = ['Quick chat', 'Essential files', 'Development', 'Custom']
 const tools = ['Read', 'Write', 'Edit', 'Search', 'Terminal']
-const filters = ['All', 'GGUF', 'MLX', 'App library', 'Distributed']
+const filters = ['All', 'GGUF', 'MLX', 'App library', 'Distributed', 'SSD prompt cache', 'Expert memory']
 ---
 
 <!doctype html>
@@ -225,7 +225,7 @@ const filters = ['All', 'GGUF', 'MLX', 'App library', 'Distributed']
           Engine guide
         </div>
         <h2>Find the right engine.</h2>
-        <p>Filter by library or capability. Select an engine to see its model controls.</p>
+        <p>Filter by library or capability. Select an engine to see its controls. <a href={docs+'cache-explained/'}>How do caches differ?</a></p>
         <div class="options filters">
           {filters.map((f, i) => (
             <button aria-pressed={i === 0 ? 'true' : 'false'}>{f}</button>
@@ -236,6 +236,8 @@ const filters = ['All', 'GGUF', 'MLX', 'App library', 'Distributed']
             {engines.map(({ name, id, icon: Icon, color, format }, i) => (
               <button
                 data-format={format}
+                data-disk={['llama-cpp','omlx','splash'].includes(id)?'yes':'no'}
+                data-experts={['llama-cpp','colibri','splash'].includes(id)?'yes':'no'}
                 data-remote={id === 'exo' || id === 'llama-cpp' ? 'yes' : 'no'}
                 aria-pressed={i === 0 ? 'true' : 'false'}
                 style={'--tone:' + color}
@@ -257,7 +259,7 @@ const filters = ['All', 'GGUF', 'MLX', 'App library', 'Distributed']
                 <strong>{use}</strong>
                 <p>{detail}</p>
                 {id==='llama-cpp' && <div class="expert-example">
-                  <strong>Expert memory <small> · LIM 6.2.0</small></strong>
+                  <strong>Expert memory <small> · Local MoE</small></strong>
                   <div class="options expert-picks" role="group" aria-label="Explore expert memory strategies">
                     <button aria-pressed="true">Automatic</button>
                     <button aria-pressed="false">Standard</button>
@@ -265,6 +267,7 @@ const filters = ['All', 'GGUF', 'MLX', 'App library', 'Distributed']
                   </div>
                   <p aria-live="polite" id="expert-description">LIM checks the model size, context and build. Large models use a bounded cache when supported. Automatic trials respect the memory budget.</p>
                   <small>Illustration only. No model is loaded.</small>
+                  <a class="more" href={docs+'tuning/'}>Quick vs Complete tuning</a>
                 </div>}
                 <div class="tags">
                   {features.map((f) => (

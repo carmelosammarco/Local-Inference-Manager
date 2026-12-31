@@ -49,6 +49,14 @@ assert.equal(
   ).size,
   6,
 )
+const release=JSON.parse(readFileSync('src/release.json','utf8'))
+assert.equal(release.tag,'lim-v'+release.plugin)
+assert.equal(release.downloads.length,7)
+assert.equal(new Set(release.downloads.slice(1,6).map(url=>url.match(/Worker-(\d+\.\d+\.\d+)-/)?.[1])).size,1)
+for(const href of release.downloads)assert(home.some(e=>e.href===href),'Missing download '+href)
+for(const [url,nodes] of html)for(const e of nodes){
+ if(e.href?.includes('/Local-Inference-Manager/releases/download/')&&!release.downloads.includes(e.href))errors.add('Unexpected release asset '+url+' '+e.href)
+}
 if (errors.size) throw Error([...errors].join('\n'))
 console.log(
   html.size +

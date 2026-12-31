@@ -117,9 +117,9 @@ export function variants(files){
  const group=n=>n.replace(/-\d{5}-of-/,'-of-')
  return heads.map(f=>({file:f.name,files:[...base.filter(v=>!/\.(gguf|safetensors|bin)$/i.test(v.name)),...gg.filter(v=>group(v.name)===group(f.name))]}))
 }
-export async function scanLibrary(m,force=false,update=false){
+export async function scanLibrary(m,force=false,update=false,observed){
  const root=dirs(m.cfg).models
- const snapshot=await libraryStamp(root)
+ const snapshot=observed??await libraryStamp(root)
  await m.libraryWrite
  const old=m.libraryIndex??await jsonFile(indexPath(m),16777216)
  const prev=new Map((Array.isArray(old?.rows)?old.rows:[]).map(r=>[r.key||r.path,r]))
@@ -135,6 +135,22 @@ export async function scanLibrary(m,force=false,update=false){
    else {const r=m.runs[k];catalogs[k]=await r.driver.catalog(r)}
   }catch(e){errors[k]=e.message.slice(0,120)}
  }
+ const prior=new Map()
+ for(const v of prev.values())prior.set(JSON.stringify([v.path,v.sig]),v)
+ const installed=Object.fromEntries(localKeys.map(k=>[k,!!stamp(m.cfg[k].exe)]))
+ const index={}
+ for(const [k,list] of Object.entries(catalogs)){
+  const exact=new Map(),group=new Map()
+  for(const item of list){
+   const f=item.file
+   const ref=k==='exo'?item.id:k==='colibri'?item.path:f
+   if(ref&&!exact.has(ref))exact.set(ref,item)
+   if(f&&typeof f==='string'){
+    for(const dir of k==='splash'?[f,dirname(f)]:[dirname(f)])if(!group.has(dir))group.set(dir,item)
+   }
+  }
+  index[k]={exact,group}
+ }
  for(const path of await folders(root)){
   const files=[]
   for(const f of await readdir(path,{withFileTypes:true})){
@@ -146,7 +162,7 @@ export async function scanLibrary(m,force=false,update=false){
   const groups=variants(files)
   for(const group of groups){
   const file=group.file,key=file?join(path,file):path
-  const sig=digest(group.files),last=prev.get(key)||old?.rows?.find?.(v=>v.path===path&&v.sig===sig),name=file?basename(path)+' / '+file:basename(path)
+  const sig=digest(group.files),last=prev.get(key)||prior.get(JSON.stringify([path,sig])),name=file?basename(path)+' / '+file:basename(path)
   const data=!force&&last?.sig===sig&&last.data?.variant!==undefined?last.data:await describe(path,group.files)
   const entry=imports.get(path)
   const shareable=data.format==='Safetensors'&&data.variant!=='Colibrì Native'
@@ -158,9 +174,10 @@ export async function scanLibrary(m,force=false,update=false){
   }
   const row={path,key,file,weights:file?group.files.filter(f=>/\.gguf$/i.test(f.name)).map(f=>f.name):undefined,name,sig,data,builds,ids:{},status:{},reason:{},exo:shareable&&m.cfg.exo.shared?entry:undefined}
   for(const k of localKeys){
-   const list=catalogs[k]||[]
-   const item=list.find(x=>file?['splash','llamacpp'].includes(k)&&x.file===key:k==='colibri'?x.path===path:k==='exo'?shareable&&!entry?.issue&&x.id===entry?.id:
-    k==='splash'?x.file===path||x.file&&dirname(x.file)===path:k==='omlx'?x.file===path:x.file&&dirname(x.file)===path)
+   const idx=index[k]
+   const item=file?(['splash','llamacpp'].includes(k)&&idx?.exact.get(key)):
+    k==='exo'?(shareable&&!entry?.issue&&idx?.exact.get(entry?.id)):
+    ['colibri','omlx'].includes(k)?idx?.exact.get(path):idx?.group.get(path)
    if(k==='colibri'&&item?.error&&item.ggufFile&&!data.issue)row.prepareGGUF=true
    let state='Unsupported',why='Different model format'
    if(errors[k]){state='Unverified';why=errors[k]}
@@ -174,7 +191,7 @@ export async function scanLibrary(m,force=false,update=false){
     const sameNode=k!=='exo'||(!last?.exo?.namespace||last.exo.namespace===entry?.namespace)&&(!last?.exo?.card||last.exo.card===entry?.card)
     state=sameNode&&last?.status[k]==='Verified'&&last.sig===sig&&last.builds[k]===builds[k]&&last.ids[k]===item.id?'Verified':'Compatible'
     why=state==='Verified'?'Loaded with this build':'Recognized by the engine catalog'
-    if(!stamp(m.cfg[k].exe)){state='Unverified';why='Select an installed build'}
+    if(!installed[k]){state='Unverified';why='Select an installed build'}
    }else if(item?.error){state='Preparation required';why=item.ggufFile?'Prepare GGUF in Colibrì':item.error}
    else if(k==='exo'&&shareable){
     const r=m.runs.exo
@@ -189,7 +206,7 @@ export async function scanLibrary(m,force=false,update=false){
     state='Unverified';why='Saved catalog. Join EXO to confirm current availability.'
    }
    if(k==='exo'&&shareable&&entry?.card&&entry.id&&!entry.download&&!entry.issue&&!errors[k]&&
-      !data.issue&&!m.runs.exo.ready&&state==='Unverified'&&stamp(m.cfg[k].exe)&&m.cfg[k].role!=='worker'){
+      !data.issue&&!m.runs.exo.ready&&state==='Unverified'&&installed[k]&&m.cfg[k].role!=='worker'){
     state='Compatible';why='Local model card found. Join EXO to verify loading.'
    }
    if(k==='exo'&&shareable&&entry&&!entry.download&&!entry.card&&!data.issue&&!errors[k]&&state!=='Verified'&&
@@ -200,7 +217,7 @@ export async function scanLibrary(m,force=false,update=false){
    const actual=k==='exo'?live.cluster?.instances?.some(i=>i.ready&&!i.failed&&i.model===live.id)&&
        (entry?.download||live.imported?.get(live.id)===path):k==='omlx'?live.confirmed===live.id:true
    if(m.active===k&&actual&&m.live(k)&&!m.waiting(k)&&!live.unverified&&live.id&&row.ids[k]===live.id&&
-      (k==='colibri'||live.ready)&&builds[k]&&item&&!item.error&&!data.issue&&stamp(m.cfg[k].exe)){
+      (k==='colibri'||live.ready)&&builds[k]&&item&&!item.error&&!data.issue&&installed[k]){
     state='Verified';why='Loaded with this build'
    }
    row.status[k]=state;row.reason[k]=why

@@ -7,6 +7,7 @@ import {
   mkdtempSync,
   writeFileSync,
 } from 'node:fs'
+import { pruneHistory } from './core/recovery-store.js'
 import { join, dirname, basename } from 'node:path'
 import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
@@ -274,10 +275,30 @@ export function updater({
     )
     timer.unref?.()
   }
+  let acknowledged=false
+  function confirmReady(){
+    if (acknowledged || !target) return
+    const result=read(receipt)
+    if(existsSync(pending))return
+    acknowledged=true
+    if (!result.id || result.result!=='installed'||result.version!==version)return
+    try {
+      if(!result.ready)atomic(receipt,JSON.stringify({...result,ready:true}))
+      if(busy()){acknowledged=false;return}
+      pruneHistory(dir,root,version,result.id)
+    } catch {acknowledged=false}
+  }
+  // The menu badge only needs the release already held in memory.
+  function badge(){
+    return {version,notify:!!available()&&cfg.skip!==info.version&&
+      !(cfg.later===info.version&&cfg.remind>now())&&!(scheduledUntil>now())}
+  }
+  let scheduledUntil=read(pending).until||0
   function status() {
     const job = read(pending)
     const receiptData = read(receipt)
     const restart = receiptData.id ? read(join(dir, 'reopen.json')) : {}
+    scheduledUntil=job.until||0
     const scheduled = job.until > now()
     const result = scheduled
       ? ''
@@ -304,6 +325,7 @@ export function updater({
       scheduled,
       until: scheduled ? job.until : 0,
       result,
+      ready:result==='installed' && receiptData.ready===true,
       reopenFailed:
         !!receiptData.reopenFailed ||
         !!(receiptData.id && receiptData.id === restart.id && restart.status !== 'verified'),
@@ -401,6 +423,8 @@ export function updater({
   }
   return {
     start,
+    confirmReady,
+    badge,
     status,
     act,
     stop() {

@@ -686,7 +686,7 @@ window.__ModuleLoader__.load({
       const pick=(key,label,options,initial='auto')=>field4(label,dropdown(p[key]??initial,options,v=>change(key,v)))
       const number=(key,min,max,ph='Auto')=>input4(r.fields[key][0],p[key],v=>change(key,v===''?undefined:Number(v)),ph,{type:'number',min,max,step:1})
       const toggle=[['auto','Automatic'],['on','Request on'],['off','Off']]
-      const report=r.calibration?.id===id&&!edit&&!r.dirty?r.calibration:null
+      const report=r.calibration?.id===id&&(p.ctx==null||r.calibration.context===p.ctx)&&!edit&&!r.dirty?r.calibration:null
       const ready=r.id===id&&!r.dirty&&!edit&&!r.processing&&!r.lazy&&caps?.cache&&caps.bounded&&!!live
       if(r.rpc?.settings?.enabled)return hint('Expert memory is paused while RPC controls placement. Your local settings are kept.')
       return el('stack limcard44',
@@ -707,15 +707,18 @@ window.__ModuleLoader__.load({
             pick('moeWarm','Expert warmup',toggle)),
           hint('Use Memory map for direct expert reads. Direct load affects initial weight loading. CPU share applies to cache misses. Confirm actual behavior in Performance.')),
         live&&hint((edit||r.dirty?'Still running · ':'Running · ')+live.strategy+(live.actual!=null?' · '+fmt(live.actual)+' MiB reported':'')+(live.reason?' · '+live.reason:'')),
-        el('row',btn('Optimize for this Mac',()=>{
+        strong('Optimize for this Mac'),
+        el('row',btn('Quick · 1 round',()=>{
           if(window.confirm('Reload this model several times for local tests? This replaces the active prompt cache. Your saved settings stay unchanged.'))call('calibrateExperts',{id})
+        },!ready||p.gpu===0||p.thinking),btn('Complete · 3 rounds',()=>{
+          if(window.confirm('Repeat the same writing and coding tests three times per candidate? This replaces the active prompt cache and can take up to 10 minutes. Settings stay unchanged.'))call('calibrateExperts',{id,depth:'complete'})
         },!ready||p.gpu===0||p.thinking)),
         p.thinking&&hint('Disable thinking before timing short outputs.'),
         !ready&&hint('Save and load a local MoE profile with a compatible build to compare settings.'),
         report&&el('stack',strong((report.complete===false?'Partial comparison · ':'Local comparison · ')+fmt(report.context)+' tokens'),
-          ...report.rows.map(x=>el('split',hint(x.name),strong(fmt(x.ms/1000,2)+' s · '+fmt(x.first)+' ms TTFT · '+(x.swap==null?'swap unknown':x.swap+' MiB swap growth')+(x.reason?' · Excluded: '+x.reason:'')))),
+          ...report.rows.map(x=>el('split',hint(x.name),strong(fmt(x.ms/1000,2)+' s · '+fmt(x.first)+' ms TTFT · '+(report.depth==='complete'?x.samples+' samples · '+x.spread+' ms range · ':'')+(x.swap==null?'swap unknown':x.swap+' MiB swap growth')+(x.reason?' · Excluded: '+x.reason:'')))),
           ...(report.skipped||[]).map(x=>hint(x.name+' · '+x.reason)),
-          hint('Mean time per 40 tokens including first token. Lower is better. Results last until the profile changes or LIM closes.'),
+          hint((report.depth==='complete'?'Median of three round averages. Range is slowest minus fastest. ':'Mean of one round. ')+'Time per 40 tokens including first token. Lower is better. Results last until the profile changes or LIM closes.'),
           report.best?btn('Use recommendation · '+report.best.name,()=>preset(report.best.choice),false,'primary'):note(report.complete===false?'Incomplete test. Keep your saved profile and retry when memory is available.':'Fewer than two eligible results. Keep your saved profile.'),
           report.best&&hint('Review the recommendation, then choose Save or Save and load.')))
     }
@@ -891,6 +894,8 @@ window.__ModuleLoader__.load({
           if (busy.current) return
           busy.current = true
           work(true)
+          if(action==='calibrateExperts')set(old=>old&&{...old,message:'',rows:old.rows.map(row=>
+            row.key===key?{...row,calibration:undefined}:row)})
           fail('')
         }
         const t = ++seq.current
@@ -914,7 +919,7 @@ window.__ModuleLoader__.load({
           if (changing) ++seq.current
           if (t === seq.current || changing) {
             if (extra.progressOnly) {
-              set(old => old && { ...old, expertTrial:d.expertTrial, testing:d.testing, stage: d.stage, phaseKey:d.phaseKey, rpcProgress:d.rpcProgress, stopMs: d.stopMs })
+              set(old => old && { ...old, message:d.expertTrial?'':old.message, expertTrial:d.expertTrial, testing:d.testing, stage: d.stage, phaseKey:d.phaseKey, rpcProgress:d.rpcProgress, stopMs: d.stopMs })
             } else set(d)
             if (light && !changing && !d.paused && !d.busy && d.active &&
                 d.rows?.some(r => r.key === d.active && r.live && r.id && !r.fault) &&
@@ -945,20 +950,22 @@ window.__ModuleLoader__.load({
       }
       useEffect(() => {
         if (!visible) return
-        let done = false, opening = true,
+        let done = false, opening = true, idle = 0,
           timer
         async function poll() {
           let next
           if (!document.hidden && (light || !busy.current))
             next=await run('view', 'colibri', { inspect: !light, openDashboard:opening&&!light })
-          opening=false
+          if(next)opening=false
           if (!done && !light) {
             const rpc=next?.rows?.find(x=>x.key==='llamacpp')?.rpc
-            timer = setTimeout(poll, rpc?.pending||rpc?.pairing?1200:next?.active?4800:10000)
+            idle=next&&!next.active&&!next.busy&&!rpc?.pending&&!rpc?.pairing?Math.min(idle+1,5):0
+            timer = setTimeout(poll, rpc?.pending||rpc?.pairing?1200:next?.active?4800:Math.max(10000,idle*6000))
           }
         }
         function refresh() {
-          if (!document.hidden) void run()
+          idle=0
+          if (!document.hidden && (light || !busy.current)) void run('view','colibri',{inspect:!light})
         }
         poll()
         window.addEventListener('lim-refresh', refresh)
@@ -1150,9 +1157,10 @@ window.__ModuleLoader__.load({
         composition47(l.composition),
         p&&el('row',...[[p.intro,'Instructions'],[p.tools,'Tool definitions']].map(([changed,label])=>badge451(label+(changed?' changed':' stable'),changed?'#d7982f':'#0caa80'))),
         p?.shorter&&hint('The history sent is shorter than the previous turn. The engine could recalculate part of the context.'),
-        p?.thinking&&hint('The options of reasoning have changed.'),
+        p?.thinking&&hint('Reasoning settings changed.'),
         info.storage==='persist'&&hint('Persistent cache requested'+(Number.isSafeInteger(info.diskEntries)?' · '+(k==='omlx'?'Indexed blocks':'Prompt found')+' at startup '+fmt(info.diskEntries):'')),
-        l.diskRead&&hint('Loading from SSD confirmed by llama.cpp for this request.'),
+        k==='splash'&&l.fromDisk>0&&hint(fmt(l.fromDisk)+' prefix tokens restored from SSD on this turn.'),
+        l.diskRead&&hint('llama.cpp reported an SSD cache read for this request.'),
         l.pagedRead&&hint('oMLX confirmed paged cache reuse without identifying RAM or SSD as the source.'),
         !valid&&hint('The engine did not return a usable KV count. A short time alone does not measure reuse.'),
         valid&&hit===0&&hint('No tokens recovered. Check if the model has been reloaded or if the beginning of the conversation has changed.'),
@@ -1350,7 +1358,7 @@ window.__ModuleLoader__.load({
           metric('Tool groups',row.toolFlags?(tools.length?tools.length+' enabled':'Off'):'—'),
           metric('Thinking request',info.thinking||'—'),
           metric('Context',info.ctx?fmt(info.ctx)+' tokens':'—'),
-          info.mtp&&metric('MTP',info.mtp),
+          info.mtp&&metric('MTP setting',info.mtp),
           row.toolScope&&metric('Scope',({turn:'Next turn',session:'This chat',model:'Model',engine:'Engine'})[row.toolScope]||'Default')),
         a&&el('stack lim503wire',
           el('split',strong('Last delivery'),hint(fmt(a.bytes/1024,1)+' KiB')),
@@ -1611,7 +1619,9 @@ window.__ModuleLoader__.load({
         : preview
         ? 'Auto · ' + captionModel
         : awaitingTurn ? 'Next turn · ' + captionModel
-        : !chosenId && (!current?.id || paused || fault || mismatch)
+        : !chosenId && ready && mismatch
+          ? 'Loaded · ' + captionModel
+          : !chosenId && (!current?.id || paused || fault || mismatch)
           ? 'Choose model'
           : captionModel
       const status = (id) =>
@@ -1797,7 +1807,7 @@ window.__ModuleLoader__.load({
                     type: 'button',
                     className: 'limchoice',
                     'aria-label':label+' · '+text,
-                    disabled: !!(busy || running || changing || !m),
+                    disabled: !!(busy || running || changing || (!m && (current.autoLink===false || (current.autoSync===false && current.registered)))),
                     'data-loading': changing?.id === id,
                     'data-loaded': text === 'Loaded',
                     'aria-pressed': id === chosenId,
@@ -2280,7 +2290,7 @@ window.__ModuleLoader__.load({
       const label=u.scheduled?'Restart pending':u.stage?'Checking…':u.fault?'Update issue':u.skip?'Version skipped':u.later?'Reminder set':
         u.available?'Update available':u.checked?'Up to date':'Software updates'
       const receipt={
-        installed:'Update installed. LIM '+u.version+' is running.',
+        installed:u.ready?'Update confirmed. LIM '+u.version+' is running and the dashboard is ready.':'Update installed. Checking LIM '+u.version+'.',
         restored:'The update failed. Your previous plugin was restored.',
         changed:'Your Harness profile changed. Review it and check again.',
         cancelled:'Restart cancelled. No update is pending.',
@@ -2483,7 +2493,7 @@ window.__ModuleLoader__.load({
           'stack',
           note(error, true),
           stopWarning&&note(stopWarning,true),
-          d.quietSeconds&&note('No observed engine progress for '+d.quietSeconds+' s. Loading or prompt processing can take time. If needed, stop the turn in chat and check the last output before retrying.',true),
+          d.quietSeconds&&note((d.quietPhase?d.quietPhase+' · ':'')+'No observed engine progress for '+d.quietSeconds+' s. Loading or prompt processing can take time. If needed, stop the turn in chat and check the last output before retrying.',true),
           note(d.message !== error ? d.message : '', !!error),
           rpcTransfer(d.rpcProgress,hub.fail),
           showProgress && !d.rpcProgress &&
@@ -3782,7 +3792,7 @@ window.__ModuleLoader__.load({
           k==='splash'&&el('stack limcard44',strong('Metal · DFlash2'),
             hint(m?.splash?.ready?'Draft paired · '+m.splash.family:'Prepare the draft in Service.'),
             hint('Auto adjusts verification to accepted tokens and decode cost. All checks every eligible row. Leave expert memory blank to let Splash adapt to pressure. A fixed store applies only to MoE models.'),
-            hint('Persistent prefix caching saves conversation state on SSD. Leave blank to keep it off.')),
+            hint('Automatic sets the SSD prefix quota at startup. Choose Off in Models to disable new writes without deleting saved data.')),
           k==='strata'&&el('stack limcard44',
             el('split',strong('Metal & memory'),pill('MTP · '+(r.id!==m?.id?'Not loaded':r.strataStatus?.mtp==='Off'?'Off requested':r.strataStatus?.mtp||'Offline'))),
             r.id===m?.id&&strataFacts(r.strataStatus),
@@ -3905,9 +3915,9 @@ window.__ModuleLoader__.load({
         k==='splash'&&hint(draftGiB?'DFlash2 · '+fmt(draftGiB,2)+' GiB · Combined weights '+fmt(footprint,2)+' GiB. Resident memory varies.':'DFlash2 size unavailable. Allow extra memory for the draft.'),
         ['splash','llamacpp','omlx'].includes(k)&&footprint>d.ram*.72&&note('Large weights for this Mac. Swap may slow generation.'+(smaller?' Smaller option · '+smaller.label:' Reduce context or choose a smaller model.'),true),
         note(
-          'Initial context estimate · ' +
+          'Suggested starting context · ' +
             fmt(Math.min(m.cap || 32768, k!=='splash'&&fits && fits > d.ram * 0.7 ? 4096 : d.ram >= 24 ? 8192 : 4096)) +
-            ' tokens. Check memory pressure during loading.',
+            ' tokens' + (profile.ctx ? ' · Profile · '+fmt(profile.ctx)+' tokens' : '') + '. Check memory pressure during loading.',
         ),
         el(
           'split',
@@ -3932,7 +3942,7 @@ window.__ModuleLoader__.load({
           el('split',strong('Prefix cache · SSD'),pill(prefixMode==='auto'?'Automatic':prefixMode==='off'?'Off':'Custom')),
           hint('Automatic leaves a 10 GiB free-space margin at startup and allows up to '+(d.ram>=64?4:d.ram>=32?2:1)+' GiB per model on this Mac. Cached conversation data can be sensitive. Off keeps existing files.'),
           r.id===id&&r.prefixLimit!=null&&hint('Running quota · '+(r.prefixLimit?r.prefixLimit+' GiB':'Off')),
-          r.cacheInfo?.id===id&&hint('Snapshot · '+fmt(r.cacheInfo.bytes/2**20,1)+' MiB · Next start estimate · '+r.cacheInfo.limit+' GiB'),
+          r.cacheInfo?.id===id&&hint('All saved variants · '+fmt(r.cacheInfo.bytes/2**20,1)+' MiB total · Next start quota · '+(r.cacheInfo.limit?r.cacheInfo.limit+' GiB':'Off')+'. Stored size does not measure reuse.'),
           el('row',btn('Check cache size',()=>call('prefixInfo',{id}),r.processing),
             btn('Clear cache',()=>{if(window.confirm('Delete only the saved Splash conversation cache for '+m.label+'? Model and draft files stay in place.'))call('prefixClear',{id,confirm:true})},r.live||r.external)),
           r.id===id&&r.splashStats&&el('stack',

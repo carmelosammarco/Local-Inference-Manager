@@ -205,8 +205,8 @@ export function apply(ctx) {
             try {
               const reply=await manager.panelCommand(data)
               if(reply?.rows && !data.progressOnly){
-                const u=updates.status()
-                return send({...reply,updates:data.light?{notify:u.notify,version:u.version}:{...u,locked:updateBusy()}})
+                if(!data.light)updates.confirmReady()
+                return send({...reply,updates:data.light?updates.badge():{...updates.status(),locked:updateBusy()}})
               }
               return send(reply)
             } catch (err) {

@@ -1,6 +1,8 @@
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
 import {totalmem} from 'node:os'
+import {readFileSync} from 'node:fs'
+const version=JSON.parse(readFileSync(new URL('./package.json',import.meta.url),'utf8')).version
 const run=promisify(execFile)
 const GiB=2**30
 export function parseMemory(text){
@@ -48,14 +50,13 @@ export function report(m){
  for(const key of ['colibri','ollama','lmstudio','llamacpp','omlx','unsloth','exo','strata','splash']){
    const r=m.runs[key]
    const last=key==='colibri'?m.engine.lastChat:r?.last
-   const input=numeric(last?.usage?.prompt_tokens??last?.input)
-   const hit=numeric(last?.cached)
+   const {input,cached}=tokenEvidence(last)
    engines[key]={active:m.active===key,managed:!!m.live(key),external:!!m.remote[key],
      fault:!!(m.activationError?.key===key||r?.chatError||r?.issue||(key==='colibri'&&m.engine.error)),
-     input,cached:hit<=input?hit:undefined}
+     input,cached}
  }
  const snapshot=m.macCheck
- return {version:'6.2.1',automatic:m.cfg.automatic===true,deferred:m.cfg.deferred===true,engines,
+ return {version,automatic:m.cfg.automatic===true,deferred:m.cfg.deferred===true,engines,
    memory:snapshot?{pressure:numeric(snapshot.pressure),swapGiB:numeric(snapshot.swap),unavailablePorts:snapshot.listeners.length}:undefined}
 }
 export function silence(m,now=Date.now()){
@@ -96,18 +97,26 @@ export function shape(body, bytes, received) {
   summary.tools = Array.isArray(body.tools) ? body.tools.length : 0
   return summary
 }
+// Never infer a hit from latency or turn missing counters into zero.
+export function tokenEvidence(last){
+  const n=last?.usage?.prompt_tokens??last?.input
+  const input=Number.isSafeInteger(n)&&n>=0?n:undefined
+  const hit=last?.cached
+  const cached=Number.isSafeInteger(hit)&&hit>=0&&hit<=input?hit:undefined
+  const disk=last?.fromDisk
+  const fromDisk=Number.isSafeInteger(disk)&&disk>0&&disk<=cached&&disk<=(last.initialInput??input)?disk:undefined
+  return {input,cached,fromDisk}
+}
 export function delivered(owner, session, model, shape, last) {
   if (!owner || !/^[a-f0-9]{32}$/.test(session || '') || !shape || !last) return
-  const input = last.usage?.prompt_tokens ?? last.input
-  const cached = last.cached
-  const valid = Number.isSafeInteger(input) && input >= 0
-  const measured = valid && Number.isSafeInteger(cached) && cached >= 0 && cached <= input
+  const {input,cached,fromDisk}=tokenEvidence(last)
   deliveries.set(owner, {session, model, value: {
-    ...shape, input: valid ? input : undefined, cached: measured ? cached : undefined,
+    ...shape, input, cached,
     multi: !!(last.calls > 1 || last.resumeAttempts || last.retry),
     ...(last.selectionsRemoved?{selections:last.selectionsRemoved}:{}),
-    ...(last.diskRead?{source:last.firstDisk?'SSD read · first request':'SSD read confirmed'}:
-       last.pagedRead?{source:'Paged cache · tier unknown'}:measured&&cached>0?{source:'Reuse · source unknown'}:{}),
+    ...(fromDisk?
+       {source:'SSD restore · '+last.fromDisk+' prefix tokens',fromDisk:last.fromDisk}:last.diskRead?{source:last.firstDisk?'SSD read · first request':'SSD read confirmed'}:
+       last.pagedRead?{source:'Paged cache · tier unknown'}:cached>0?{source:'Reuse · source unknown'}:{}),
     removed: last.runtimeRemoved || 0
   }})
 }

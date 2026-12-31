@@ -162,6 +162,18 @@ try {
         assert.equal(r.last,previous)
       }
       assert.equal(calls.length,count+2)
+      // A stale pre-filter limit must only be lifted for authenticated Auto chat.
+      for(const automatic of [true,false]){
+        const reply=await fetch(url+'/chat/completions',{method:'POST',
+          headers:{'x-colibri-mode':'secret','x-colibri-auto-output':automatic?'secret':'invalid'},
+          body:JSON.stringify({...JSON.parse(body),messages:[{role:'user',content:'test '.repeat(1300)}],max_tokens:1})})
+        const text=await reply.text()
+        assert.equal(reply.status,200,text)
+        const outgoing=calls.at(-1)
+        const limit=key==='ollama'?outgoing.options.num_predict:outgoing.max_tokens??outgoing.max_completion_tokens
+        assert.equal(outgoing.tools,undefined)
+        assert.ok(automatic?limit>32&&limit<4096:limit===1,key+' output '+limit)
+      }
       console.log(key, 'gateway OK')
     } finally {
       gateway.close()

@@ -240,12 +240,17 @@ export function prefix(engine, job) {
   const orders=engine.toolOrderBySession??=new Map()
   const order=same?prev.names:orders.get(job.sessionKey)
   const names = (b.tools || []).map((t) => t.function.name)
-  if (names.length > 128) return
+  if (names.length > 128 || new Set(names).size !== names.length) {
+    // An ambiguous tool list is never a template for a later request.
+    orders.delete(job.sessionKey)
+    engine.prefixes?.delete(slot)
+    return
+  }
   if (
     order &&
     engine.cfg.cacheAffinity &&
     names.length > 1 &&
-    new Set(names).size === names.length &&
+    new Set(order).size === order.length &&
     order.length === names.length
   ) {
     const byName = new Map(b.tools.map((t) => [t.function.name, t]))
@@ -261,11 +266,7 @@ export function prefix(engine, job) {
     orders.set(job.sessionKey,job.stabilized?order:names)
   }
   const digest = (x) => sessionKey(engine.modeKey, JSON.stringify(x))
-  const intro = []
-  for (const m of b.messages) {
-    if (!['system', 'developer'].includes(m?.role)) break
-    intro.push(m)
-  }
+  const intro=[]
   // Count serialized fields once. Keep only keyed fingerprints in the slot.
   const sizes={instructions:0,history:0,user:0,tools:0,results:0}
   const blocks=[]
@@ -275,6 +276,7 @@ export function prefix(engine, job) {
     const m=messages[i], raw=JSON.stringify(m)??'null', n=Buffer.byteLength(raw)
     const group=['system','developer'].includes(m?.role)?'instructions':
       ['tool','function'].includes(m?.role)?'results':i===messages.length-1&&m?.role==='user'?'user':'history'
+    if(i===intro.length&&group==='instructions')intro.push(raw)
     sizes[group]+=n
     bytes+=n
     if(i<512&&bytes<=2097152){
@@ -292,7 +294,7 @@ export function prefix(engine, job) {
     key: job.sessionKey,
     names: job.stabilized?order:names,
     tools: sessionKey(engine.modeKey,b.tools?definitions:'[]'),
-    intro: digest(intro),
+    intro: sessionKey(engine.modeKey,'['+intro.join(',')+']'),
     messages:b.messages.length,
     thinking: digest([b.enable_thinking, b.reasoning_effort, b.chat_template_kwargs]),
   }
@@ -302,7 +304,7 @@ export function prefix(engine, job) {
   if (!same) return 'Slot previously used by another conversation.'
   if (prev.tools !== now.tools) return 'The definitions of the tools have changed.'
   if (prev.intro !== now.intro) return 'The initial instructions have changed.'
-  if (prev.thinking !== now.thinking) return 'The options of reasoning have changed.'
+  if (prev.thinking !== now.thinking) return 'Reasoning settings changed.'
   if (job.frameProof) return 'Compaction summary present.'
   return 'Stable instructions and tools. The engine decides which tokens to reuse.'
 }

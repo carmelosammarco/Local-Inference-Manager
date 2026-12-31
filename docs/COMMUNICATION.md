@@ -31,7 +31,7 @@ Colibrì also provides **Chat only** to change the tool set alone. Its **Quick c
 
 The context window must hold instructions, the conversation, tool schemas, results and new output. A larger response ceiling leaves less room for history. A larger context can cost more memory. Choose the smallest window that comfortably fits the task and check the matching window in Harness after changing it.
 
-**Switching models in a conversation** · A loaded model can differ from the model that answered the previous turn. When Harness reports that difference, **Next turn** identifies the selected destination. The history stays in the chat. A new model may need to process that history again. If a switch fails, check the selected model before retrying.
+**Switching models in a conversation** · A loaded model can differ from the model that answered the previous turn. When Harness reports that difference, **Next turn** identifies the selected destination. After a dashboard switch, **Loaded** can identify the resident model while Harness still points to another provider. Select the model in chat to confirm the destination. With automatic linking enabled, selecting an unregistered entry asks LIM to synchronize the catalog. The history stays in the chat. A new model may need to process that history again. If a switch fails, check the selected model before retrying.
 
 In the LIM preset, the per-model compaction policy accounts for the margin Harness keeps for summaries. For an 8,192-token window, reserving 1,366 tokens leaves at least 1,024 usable summary tokens after that margin. Smaller windows scale the summary budget down. These limits do not increase the configured context or change other presets.
 
@@ -43,6 +43,12 @@ In the LIM preset, the per-model compaction policy accounts for the margin Harne
 | Follow the engine | Inherits the engine preference where offered. | Keep chat overrides aligned with the engine. |
 
 If a long debugging session has been compacted, ask the model to read the current file again before editing it. A summary can retain the decision to change a function and omit individual lines of its implementation.
+
+## Why a long chat can leave little room for a reply
+
+Harness can set a very small reply budget before LIM removes unused instructions and tools. For an ordinary text turn with a confirmed automatic budget, LIM recalculates the allowance from the filtered request. A one-token limit alone never authorizes an increase. Manual caps, ambiguous limits, structured output and tool calls keep their constraints.
+
+If the engine still reports a length stop after one visible token, eligible automatic continuation can retry the same prompt once when measured space permits. LIM only appends text if the new answer starts with the exact fragment already displayed. If it differs, the original fragment stays visible. Check the context and response limit before retrying. This safeguard does not replay a failed tool call.
 
 ## Check the result
 

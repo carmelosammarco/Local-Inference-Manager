@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.2.1"><strong>Download</strong></a> &nbsp; · &nbsp;
+  <a href="https://github.com/carmelosammarco/Local-Inference-Manager/releases/tag/lim-v6.3.0"><strong>Download</strong></a> &nbsp; · &nbsp;
   <a href="docs/UPDATES.md">Updates</a> &nbsp; · &nbsp;
   <a href="docs/INSTALLATION.md">Get started</a> &nbsp; · &nbsp;
   <a href="#choose-an-engine">Engines</a> &nbsp; · &nbsp;
@@ -12,12 +12,14 @@
 </p>
 
 <p align="center">
-  <strong>LIM 6.2.1</strong> &nbsp; · &nbsp; Worker 1.0.4 &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">Apache 2.0</a>
+  <strong>LIM 6.3.0</strong> &nbsp; · &nbsp; Worker 1.0.4 &nbsp; · &nbsp; Apple silicon &nbsp; · &nbsp; <a href="LICENSE">Apache 2.0</a>
 </p>
 
 **Local Inference Manager (LIM)** runs local models inside [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) on Apple silicon. Pick an engine and a model in chat, decide which tools the model can see, and keep the conversation when you switch engines.
 
 **Spend your Mac’s resources on the answer.** For a question about pasted code, choose **Quick chat** and leave tool descriptions out of the request. To edit a file, switch to **Essential files** in the same conversation. LIM can summarize older messages locally without asking the model for another response. Keeping the start of each request stable also lets compatible engines reuse earlier calculations.
+
+For long chats, see [how LIM budgets a reply](docs/COMMUNICATION.md). To tune memory, compare [llama.cpp expert caches](docs/engines/LLAMA-CPP.md) or verify [Splash prefix reuse](docs/engines/SPLASH.md).
 
 [<img src="docs/assets/screenshots/overview.png" width="100%" alt="LIM Overview with nine engine cards, Splash running, and controls for startup, loading and memory protection">](docs/assets/screenshots/overview.png)
 
@@ -27,7 +29,7 @@
 
 | Where you are working | What to install |
 |---|---|
-| **Mac with DeepSeek Harness** | [Download the LIM 6.2.1 plugin](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.2.1/local-inference-manager-6.2.1.tgz). Keep the TGZ compressed. |
+| **Mac with DeepSeek Harness** | [Download the LIM 6.3.0 plugin](https://github.com/carmelosammarco/Local-Inference-Manager/releases/download/lim-v6.3.0/local-inference-manager-6.3.0.tgz). Keep the TGZ compressed. |
 | **Another Mac with Harness and LIM** | Use the built-in [Worker only role](plugin/README.md#connect-two-macs-with-harness-and-lim) for llama.cpp RPC. |
 | **Another computer without Harness** | [Choose a LIM Worker 1.0.4 package](worker/README.md#installation) for Apple silicon, Linux x86-64 or Windows x64. |
 
@@ -50,7 +52,7 @@ Wait for the current reply to finish. Choose the new engine on the left, then se
 
 ## Choose an engine
 
-**New in 6.2.1** · [Plugin updates and recovery](docs/UPDATES.md). Install this version manually. For future releases, choose when to update from Overview, defer for a day or skip one version. LIM Worker remains independent.
+**New in 6.3.0** · [Compare expert memory settings](docs/TUNING.md) in one or three rounds, [interpret cache evidence](docs/CACHE-EXPLAINED.md) and [verify updates after restart](docs/UPDATES.md). Worker stays at 1.0.4.
 
 **Local MoE models** · [Tune llama.cpp expert memory](docs/engines/LLAMA-CPP.md#expert-memory) for a local MoE model. Start with Automatic, compare cache budgets on your Mac and decide whether to save the result. RPC retains its own placement rules.
 
@@ -89,6 +91,8 @@ Use **EXO** for an EXO cluster. Use **llama.cpp RPC** to share devices with a se
 [Compare the two approaches](docs/DISTRIBUTED-INFERENCE.md) · [Install and pair a Worker](worker/README.md) · [Connect two Macs](plugin/README.md#connect-two-macs-with-harness-and-lim)
 
 ## Documentation
+
+[Engine capabilities](docs/ENGINE-CAPABILITIES.md) · [Understanding cache reuse](docs/CACHE-EXPLAINED.md) · [Tune for this Mac](docs/TUNING.md) · [Diagnose a slow request](docs/DIAGNOSTICS.md) · [How LIM handles a turn](docs/ARCHITECTURE.md) · [Engine integration checklist](docs/ENGINE-INTEGRATION.md) · [Local data and network access](docs/PRIVACY.md)
 
 | Task | Guides |
 |---|---|

@@ -297,7 +297,7 @@ export async function syncImported(ctx, engine, model) {
     return prefix + 'Synchronization pending. Check colibri-local and press Sync.'
   try {
     await syncModels(ctx, engine, model.path)
-    return model.label + ' Available in Colibrì-mode · ' + model.id
+    return model.label + ' Available in Local Inference Manager · ' + model.id
   } catch (e) {
     return prefix + 'Synchronization pending. ' + e.message
   }

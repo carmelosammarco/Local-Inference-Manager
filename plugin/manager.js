@@ -541,11 +541,15 @@ export class Manager {
   async externalState(k, force = false) {
     const old = this.sessions[k]
     if (!force && old && Date.now() - old.at < 2000) return
+    this.absent ??= {}
+    const miss=this.absent[k]
+    if(!force&&!old&&miss&&miss.epoch===this.epoch&&performance.now()-miss.at<9000)return
     this.probes ??= {}
     const ticket = (this.probes[k] = {})
     const before = this.epoch
     const found = await discover(this, k, old)
     if (before !== this.epoch || this.closing || this.probes[k] !== ticket) return
+    this.absent[k]=found?null:{epoch:before,at:performance.now()}
     this.sessions[k] = found ? { ...found, at: Date.now() } : null
     this.remote[k] = !!found
     if (!found && old && this.activationError?.key === k) this.activationError = null
@@ -585,7 +589,7 @@ export class Manager {
     const stamp=await libraryStamp(root)
     if(this.libraryRows&&this.libraryIndex?.snapshot===stamp)return
     if(this.busy||this.inflight||this.agentBusy?.()||this.closing||root!==dirs(this.cfg).models)return
-    await this.exclusive(()=>scanLibrary(this,false,true))
+    await this.exclusive(()=>scanLibrary(this,false,true,stamp))
   }
   async inspectNow() {
     await this.upgradeStrata()
@@ -820,6 +824,7 @@ export class Manager {
       ram: Math.round(ramBytes / 2 ** 30),
       macCheck:light?undefined:this.macCheck,
       quietSeconds:light?undefined:silence(this),
+      quietPhase:light?undefined:this.streamPhase,
       recovery:!light&&!this.active&&this.restorePoint&&this.restorePoint.until>Date.now()
         ?{key:this.restorePoint.key,name:this.runs[this.restorePoint.key]?.d.name||base.name,ticket:this.restorePoint.ticket}:undefined,
       resources: this.active === col ? this.engine.resources : this.resources,
@@ -1684,7 +1689,7 @@ export class Manager {
         }
       }
       if (x.menu && x.light && !this.busy && !this.inflight) {
-        await Promise.all([this.upgradeStrata(),...[col, ...Object.keys(drivers)].map((key) => this.externalState(key))])
+        await Promise.all([this.upgradeStrata(),...[col, ...Object.keys(drivers)].map((key) => this.externalState(key,true))])
       } else if (x.inspect && !this.busy && !this.inflight) await this.inspect()
       return this.view(x.light, x.sessionId)
     }
@@ -2137,7 +2142,7 @@ export class Manager {
       }
       if(x.action==='calibrateExperts'){
         check(k==='llamacpp','Select llama.cpp.')
-        await calibrate(this,r,id)
+        await calibrate(this,r,id,undefined,undefined,undefined,x.depth==='complete'?'complete':'quick')
         this.message='Calibration complete. Review the results in Models.'
         return
       }

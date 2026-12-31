@@ -298,7 +298,7 @@ export function bind(
   }
   function wrongMode() {
     return new Error(
-      'Select Local Inference Manager (Colibrì-mode) in New task or choose another provider.',
+      'Select Local Inference Manager in New task or choose another provider.',
     )
   }
   function followSelection(session, event) {
@@ -361,7 +361,7 @@ export function bind(
         !(effective(req.provider,req.model,req.sessionId)?.strategy === 'auto' && memory.running.get(req.sessionId)?.())
       )
         throw Error(
-          'Summary of the model not authorized by the Colibrì-mode strategy. History preserved.',
+          'Summary of the model not authorized by the Local Inference Manager strategy. History preserved.',
         )
     }
     if (

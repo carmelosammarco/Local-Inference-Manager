@@ -46,11 +46,11 @@ export function prepare(job, cfg, model) {
   if (choice != null && !['none', 'auto', 'required'].includes(choice)) {
     const forced = choice.function?.name ?? choice.name
     if (!retained.some((t) => t.function.name === forced))
-      throw Object.assign(new Error('Function not available in Colibrì-mode.'), { status: 400 })
+      throw Object.assign(new Error('Function not available in Local Inference Manager.'), { status: 400 })
     selected = { type: 'function', function: { name: forced } }
   }
   if (choice === 'required' && !retained.length)
-    throw Object.assign(new Error('The requested tool is disabled in Colibrì-mode.'), { status: 400 })
+    throw Object.assign(new Error('The requested tool is disabled in Local Inference Manager.'), { status: 400 })
   if (
     ['tools', 'functions', 'function_call', 'tool_choice', 'parallel_tool_calls', 'strict_tool_calls'].some(
       (k) => k in b,

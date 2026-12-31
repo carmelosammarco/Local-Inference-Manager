@@ -221,7 +221,7 @@ test('non-Colibrì presets and near matches get no optimization headers or prelo
     h.emit('agent-preset/selected', {})
     h.status('running')
     h.emit('user/message', { ...notice, source: { kind: 'ptc-mode' } })
-    assert.throws(() => h.headers(), /Colibrì-mode/)
+    assert.throws(() => h.headers(), /Local Inference Manager/)
     for (const purpose of ['session-title', 'summary']) assert.deepEqual([...h.headers(purpose)], [])
     h.status('idle')
     h.select('different')

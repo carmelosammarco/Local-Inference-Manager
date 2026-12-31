@@ -1,4 +1,4 @@
-# Local Inference Manager 6.2.1
+# Local Inference Manager 6.3.0
 
 **DeepSeek Harness on Apple silicon · Nine inference engines · Optional LIM Worker 1.0.4**
 
@@ -73,7 +73,7 @@ Use a Mac with Apple silicon and DeepSeek Harness with local plugin installation
 
 ### Install and connect
 
-1. In Harness **Plugins**, select `local-inference-manager-6.2.1.tgz` directly. Keep the archive compressed. Enable one LIM version and restart Harness if prompted. Avoid running the older standalone Colibrì plugin alongside LIM. A GitHub source ZIP is a different artifact.
+1. In Harness **Plugins**, select `local-inference-manager-6.3.0.tgz` directly. Keep the archive compressed. Enable one LIM version and restart Harness if prompted. Avoid running the older standalone Colibrì plugin alongside LIM. A GitHub source ZIP is a different artifact.
 2. Open **Settings → Local Inference Manager**. If upgrading, check the existing paths before creating a workspace. For source engines, open **LIM workspace → Create LIM in...** and choose a parent directory. To reuse a workspace, choose **Use existing folder**. A new workspace starts empty.
 3. Choose **Manage → Installation** on an engine card. For a source engine, check the prerequisites, download and build a trusted revision or select an existing executable. Follow the [build recipes](#build-recipes-and-upstream-projects). With an installed app, check its CLI and native model library instead.
 4. Add weights and choose **Manage → Service → Update catalog**. Start Ollama or LM Studio first to enable this action. For shared files, open [Model Library](#model-library). Splash also needs a [matching draft](#draft-matching-and-storage). Start EXO with the intended role and cluster name. Some services, including Ollama and LM Studio, can start before you add a model.
@@ -270,7 +270,7 @@ Treat a missing provider, a missing catalog entry and an unloaded model as separ
 
 ## Software updates
 
-Install 6.2.1 manually. Open the **LIM version badge** in Overview to check for future stable releases. Automatic checks run daily when idle and can be disabled. Choose **What's new**, **Remind me later** or **Skip this version**. A hidden offer remains accessible from the badge.
+For a first installation or versions before 6.2.1, install the TGZ manually. Open the **LIM version badge** in Overview to check for future stable releases. Automatic checks run daily when idle and can be disabled. Choose **What's new**, **Remind me later** or **Skip this version**. A hidden offer remains accessible from the badge.
 
 On a supported Desktop installation, select **Update now → Update and restart** after saving your work. LIM requests a normal quit. Cancelling quit cancels the update, even if you close Harness later. The helper verifies the official package, keeps a recovery copy and installs through Harness. Leave the app closed until it reopens. LIM checks the launch and retries once if Harness never appears. If it stays closed after 30 seconds, open it manually and check the version badge. Linked or custom profiles can use the manual TGZ. Worker installations are managed separately.
 
@@ -439,6 +439,10 @@ Colibrì also provides **Chat only** to change the tool set alone. Its **Quick c
 For automatic continuation, leave the model's **Response limit** (Colibrì **Maximum output**) unset, turn thinking off and use a plain text turn without tools. Enable continuation. An explicit output limit can prevent recovery. A reported length stop can trigger up to two extra calls, each subject to remaining space and compatibility checks. A normal stop, a transport error or an interrupted write is a different case. This feature cannot guarantee a complete artifact.
 
 For the eight drivers using the shared request budget, LIM estimates input from serialized size and message overhead. Once three usable measurements exist, it uses recent samples from up to six matching requests, grouped by model, context, reasoning and tool presence. It keeps a safety margin. The effective allowance is bounded by the profile limit (8,192 tokens when unset), any smaller explicit request limit and the estimated space left. Fewer than 32 available tokens can stop a request before inference. Colibrì has a separate dynamic budget based on its active context and output limits.
+
+Harness can set a very small reply budget before LIM removes unused instructions and tools. For an ordinary text turn with a confirmed automatic budget, LIM recalculates the allowance from the filtered request. A one-token limit alone never authorizes an increase. Manual caps, ambiguous limits, structured output and tool calls keep their constraints.
+
+If the engine still reports a length stop after one visible token, eligible automatic continuation can retry the same prompt once when measured space permits. LIM only appends text if the new answer starts with the exact fragment already displayed. If it differs, the original fragment stays visible. Check the context and response limit before retrying. This safeguard does not replay a failed tool call.
 
 ### Compaction under pressure
 
@@ -641,13 +645,13 @@ RPC controls placement when enabled. Local expert preferences remain saved but i
 ##### Optimize for this Mac
 
 1. Disable RPC and thinking, save the profile and load it. Finish any active work. Close memory-intensive apps if you want a repeatable comparison.
-2. Select **Optimize for this Mac** and confirm. LIM reloads this model for each candidate. The active prompt cache can be replaced. It sends a short check, a story prompt and a Python task to the local server. No user conversation, file or external tool is needed.
-3. Compare mean time per 40 tokens including the first token, time to first token (TTFT) and system swap growth. The score scales each timed turn to 40 output tokens. Startup is excluded. Treat small differences as noise. This quick screen does not assess correctness or long-context stability.
+2. Under **Optimize for this Mac**, choose **Quick** for one round or **Complete** for three rounds per candidate, then confirm. LIM reloads this model for each candidate. The active prompt cache can be replaced. It sends a short check, a story prompt and a Python task to the local server. No user conversation, file or external tool is needed.
+3. Compare time per 40 tokens including the first token, time to first token (TTFT) and system swap growth. The score scales each timed turn to 40 output tokens. Startup is excluded. Treat small differences as noise. Quick reports the round mean. Complete uses the median of three round means and shows the gap between the fastest and slowest rounds. TTFT is the average across timed samples. If the spread rivals the gain, keep the current profile. These tests do not measure correctness or long-context stability.
 4. LIM restores the original profile after a normal test. Under critical pressure or excessive swap growth it can leave the engine stopped. No trial changes saved expert settings. Select **Use recommendation** to preview a result, then **Save** or **Save and load**. Export the model profile if you want to keep a separate copy.
 
 **During a trial** the panel shows the temporary plan and the cache size reported by llama.cpp when available. The comparison skips duplicate launch plans. When GGUF weights equal or exceed physical RAM, automatic trials use at most one quarter of RAM for experts. On a 24 GiB Mac that excludes the 8 GiB trial. You can still choose a different budget under **Custom**.
 
-**Reading the result** · High memory pressure or system swap growth above 256 MiB excludes a result. LIM can skip larger trials after a warning. A recommendation needs at least two eligible results and a completed run. A later plan must improve the score by more than 3% to replace the current choice. The fastest trial can therefore be excluded.
+**Reading the result** · High memory pressure or system swap growth above 256 MiB excludes a result. LIM tests smaller budgets first and skips larger candidates after a memory warning. For ten minutes in the running plugin, a matching model, build and profile also skip the affected size and larger sizes across Quick and Complete. If fewer than two candidates remain, free memory and wait before trying again. Starting a new comparison clears the previous completion message. Check the profile context in the results, which can differ from the suggested starting value. A recommendation needs at least two eligible results and a completed run. A later plan must improve the score by more than 3% to replace the current choice. The fastest trial can therefore be excluded.
 
 **If testing stops** · Missing swap readings, critical pressure or excessive swap growth can stop a comparison. After at least one successful trial, **Partial comparison** keeps completed measurements without recommending a winner. Close unused apps, restart the saved model if necessary and retry. Results are temporary. Recheck after changing the build, model, context or hardware.
 
@@ -740,7 +744,7 @@ Treat this profile as a starting point for this model and Mac. Test one change a
 #### Prefix reuse and storage
 
 - **Automatic** checks the cache volume at startup. Its maximum per model is 1 GiB below 32 GiB of unified memory, 2 GiB from 32 GiB and 4 GiB from 64 GiB. It limits the quota to whole GiB above a 10 GiB free-space margin. Below 11 GiB free, or if capacity is unknown, it requests no persistent cache. This is a startup estimate, not a reservation. Multiple models can accumulate separate files.
-- **Custom** uses your explicit quota. A legacy positive quota maps to Custom and an explicit zero maps to Off. An unset legacy quota follows Automatic. **Running quota** reports the launch setting. **Check cache size** shows a snapshot of logical file sizes and the next-start estimate for the saved profile. Actual SSD allocation can differ.
+- **Custom** uses your explicit quota. A legacy positive quota maps to Custom and an explicit zero maps to Off. An unset legacy quota follows Automatic. **Running quota** reports the launch setting. **Check cache size** shows a snapshot of logical file sizes and the next-start estimate for the saved profile. The total includes all saved variants of this model, including older configurations. Actual SSD allocation can differ. To check reuse, look for the restored token count on the last request. Without explicit disk evidence, the source of a cache hit is unknown.
 - Stop Splash, then choose **Clear cache** and confirm to remove only that model's saved prefixes under `Engines/splash/Cache/prefix/<model-id>`. Other engines, weights, drafts and chat history are preserved. Off alone leaves files in place. Treat cached state as private.
 - A matching prefix can avoid repeated prefill. Different templates, tools or earlier messages can invalidate it. When Splash explicitly reports disk reuse, the panel shows restored prefix tokens for the last request. Chat history can survive a switch even without a cache hit.
 - With persistence enabled, LIM waits up to 15 seconds for a graceful exit before escalating. It proceeds immediately on exit. A crash or forced stop can still lose recent checkpoints.
@@ -941,11 +945,11 @@ The check is read-only. LIM does not rewrite the EXO registry, delete weights or
 
 ### RPC coordinator
 
-The Automatic hint in this interface names earlier compatible versions. For this release use LIM 6.2.1 and Worker 1.0.4. Check that the RPC protocol matches on both machines.
+The Automatic hint in this interface names earlier compatible versions. For this release use LIM 6.3.0 and Worker 1.0.4. Check that the RPC protocol matches on both machines.
 
 > **Test release.** The [upstream RPC project](https://github.com/ggml-org/llama.cpp/tree/master/tools/rpc) is experimental and carries a security warning. Only use machines and users you trust on a private, non-sensitive network. A paired coordinator can make substantial demands on a worker. Workers process model tensors and intermediate data. Treat every participating host as trusted with your workload. Never forward ports to the Internet or expose a raw RPC listener on the LAN.
 
-1. On an Apple silicon Mac, install `local-inference-manager-6.2.1.tgz` directly from Harness Plugins. Leave only one LIM version active. Select the **Local Inference Manager** preset for local chat.
+1. On an Apple silicon Mac, install `local-inference-manager-6.3.0.tgz` directly from Harness Plugins. Leave only one LIM version active. Select the **Local Inference Manager** preset for local chat.
 2. If the selected build already reports the expected RPC protocol, skip to step 4. Otherwise stop llama.cpp. Open **Manage → Installation → + Add version**. Choose preparation from sources and select your existing llama.cpp source folder, typically `~/LIM/Engines/llama.cpp/Sources`. Keep your GGUF library, normally `~/LIM/LLMs`. Select **Prepare from sources**. The build directory must be outside the model library.
 3. Select the resulting build. **Manage → Cluster** should report the protocol, for example **RPC 12.0.0**. Verify local chat with RPC off before retiring an older build. LIM never requires a second build to toggle RPC. Removing a saved entry and deleting a build folder are separate operations. Keep Sources, LLMs and any active build.
 4. Stop the engine before changing roles. Enable **Enable RPC**, choose **Coordinator + compute** and **Automatic**, then **Save settings**. Pair before starting the model. For the initial test keep GPU layers on Auto, use a small context and choose a GGUF you already know works.
@@ -973,7 +977,7 @@ Both Macs can use the worker built into LIM. **Neither Mac needs the standalone 
 #### Before you start on both Macs
 
 1. Connect both Macs to the same trusted private network. Allow local network access if macOS asks. Leave Harness open on both computers.
-2. Install and enable LIM 6.2.1 on each Mac. Finish any active work and stop llama.cpp before changing roles. Stop any other managed engine on Mac B. Leave the standalone Worker closed.
+2. Install and enable LIM 6.3.0 on each Mac. Finish any active work and stop llama.cpp before changing roles. Stop any other managed engine on Mac B. Leave the standalone Worker closed.
 3. On both Macs open **Local Inference Manager → llama.cpp → Manage → Cluster**. Check the RPC protocol badge. The versions must match. Prefer builds from the same llama.cpp revision. If either Mac shows **Rebuild required**, follow [RPC coordinator setup](#rpc-coordinator) to prepare and select a compatible build on that Mac.
 
 #### Mac B — offer resources
@@ -1226,7 +1230,7 @@ The per-engine planning figure uses the active or selected model, falling back t
 
 | What you see | Next check |
 | --- | --- |
-| Update Worker | Quit the old process and install Worker 1.0.4 or LIM 6.2.1. Verify the runtime line and refresh status. |
+| Update Worker | Quit the old process and install Worker 1.0.4 or LIM 6.3.0. Verify the runtime line and refresh status. |
 | RPC loading stalled | Check network activity, available memory and the worker process. Reduce remote weights only if the Mac has enough available memory. |
 | Rebuild required | Check that the selected build includes both binaries and the protocol marker. Build from compatible sources. |
 | No devices found | Start sharing first. Check private IPv4, local network permissions, guest isolation, VPN and firewall. Try Pair by IP. |
@@ -1267,7 +1271,7 @@ We also thank the teams behind [MLX](https://github.com/ml-explore/mlx) and [ggm
 
 **Local Inference Manager (LIM) · Copyright 2026 Carmelo Sammarco.** The original plugin code and documentation are available under the [Apache License, Version 2.0](https://www.apache.org/licenses/LICENSE-2.0). The complete terms are in `LICENSE`. Keep `NOTICE`, `THIRD-PARTY-NOTICES.md` and the bundled dependency notices with the archive. When redistributing modified versions, mark changed files prominently and preserve applicable notices as described in Section 4.
 
-**Suggested citation** — Carmelo Sammarco. Local Inference Manager (LIM), version 6.2.1. See `CITATION.cff` for machine-readable metadata. Citation is appreciated. There is no additional requirement to display a credit in every app or chat.
+**Suggested citation** — Carmelo Sammarco. Local Inference Manager (LIM), version 6.3.0. See `CITATION.cff` for machine-readable metadata. Citation is appreciated. There is no additional requirement to display a credit in every app or chat.
 
 **LM Studio** is separately installed and subject to its [own terms](https://lmstudio.ai/app-terms). LIM uses the public CLI and local HTTP API for model management. The separate EXO identification step described under Model Library can compare user-owned weight files in the default models folder, read-only. No LM Studio application, runtime or library is redistributed.
 
@@ -1301,7 +1305,7 @@ node tests/lim-loopback.mjs
 node tests/router-local.mjs
 ```
 
-For a local installation archive, run `npm pack --ignore-scripts` in the same directory. npm includes the package scope in its generated filename. The distributed file is named `local-inference-manager-6.2.1.tgz`. Verify the archive contains the manifest, preset, drivers, third-party notices and this README. Do not include an installation's working directories.
+For a local installation archive, run `npm pack --ignore-scripts` in the same directory. npm includes the package scope in its generated filename. The distributed file is named `local-inference-manager-6.3.0.tgz`. Verify the archive contains the manifest, preset, drivers, third-party notices and this README. Do not include an installation's working directories.
 
 [Back to tasks](#find-your-task)
 

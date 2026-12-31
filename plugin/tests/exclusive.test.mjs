@@ -83,9 +83,9 @@ test('new chat follows local selection, filters apply to unknown model ids and s
     ['read'],
   )
   assert.equal(job.body.enable_thinking, false)
-  assert.throws(() => f.stream({ sessionId: 'b' }), /Colibrì-mode/)
+  assert.throws(() => f.stream({ sessionId: 'b' }), /Local Inference Manager/)
   f.state.live = 'work'
-  assert.throws(() => f.stream(), /Colibrì-mode/)
+  assert.throws(() => f.stream(), /Local Inference Manager/)
   f.state.close()
   assert.equal(f.state.releases, 1)
 })
@@ -98,7 +98,7 @@ test('locked chats and wrong compositions stop before inference', async () => {
     await new Promise((resolve) => setImmediate(resolve))
     f.start()
     await assert.rejects(f.step(), /New task/)
-    assert.throws(() => f.stream(), /Colibrì-mode/)
+    assert.throws(() => f.stream(), /Local Inference Manager/)
     assert.equal(f.state.preset, id)
     assert.equal(f.state.allow, undefined)
     f.state.close()

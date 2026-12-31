@@ -145,13 +145,13 @@ test('session scope, per-model cap, unknown profile, explicit session max and no
     { model: 'other' },
   ])
     assert.equal(headers(patch).has('x-colibri-auto-output'), false)
-  assert.throws(() => headers({ sessionId: 'other' }), /Colibrì-mode/)
+  assert.throws(() => headers({ sessionId: 'other' }), /Local Inference Manager/)
   assert.throws(() => headers({ baseURL: 'http://127.0.0.1:9000/v1' }), /Colibrì router/)
   model = 'unknown'
   assert.equal(headers().has('x-colibri-auto-output'), false)
   model = 'future'
   for (preset of ['standard', 'custom', 'colibri-work', 'Colibrì-mode'])
-    assert.throws(() => headers(), /Colibrì-mode/)
+    assert.throws(() => headers(), /Local Inference Manager/)
 })
 test('truncated messages are visible as such in session metrics', () => {
   const m = metrics(),

@@ -1,16 +1,18 @@
-# Local Inference Manager 6.2.1
+# Local Inference Manager 6.3.0
 
-Install this release manually through DeepSeek Harness → Plugins. Earlier releases cannot offer this first update.
+## What changed
 
-- Check for stable plugin releases automatically when idle or on demand from Overview.
-- Read release notes, defer a reminder for 24 hours or skip a specific version. Restore a hidden offer from the version badge.
-- Confirm a verified download and restart Harness to install on supported Desktop profiles. Keep a local recovery copy and check the installed files.
-- Keep the manual TGZ path available for custom profiles and offline installations.
+- Recalculate verified automatic text budgets after filtering. Recover eligible one-token cutoffs without joining unrelated replies.
+- Show a loaded model during dashboard handoff and allow catalog synchronization from chat when enabled.
+- Carry recent llama.cpp memory exclusions across comparisons and separate stored Splash cache size from measured reuse.
 
-[Updates and recovery](https://github.com/carmelosammarco/Local-Inference-Manager/blob/main/docs/UPDATES.md) · [Installation](https://github.com/carmelosammarco/Local-Inference-Manager/blob/main/docs/INSTALLATION.md)
+- Compare llama.cpp expert memory settings in one or three rounds. Review the timing range and memory exclusions before choosing what to save.
+- Distinguish SSD prefix restores from unspecified reuse in Splash. Watch the current request phase during prolonged silence.
+- Reduce repeated input processing, library lookups and idle dashboard checks. Preserve partial output if a stream breaks.
+- Confirm plugin startup in Overview after an update. Keep the current recovery pair and skip unverified archives during cleanup.
 
-## LIM Worker 1.0.4
+## Installation
 
-The optional standalone Worker is unchanged. The plugin updater does not manage Worker installations. Existing users of Worker 1.0.4 do not need to reinstall it.
+Install the plugin TGZ in DeepSeek Harness or check the version badge in LIM 6.2.1 or later. Open Overview after restart to verify the version. Existing model libraries and manual profiles stay in place.
 
-The release includes the plugin TGZ, Worker packages for macOS, Linux and Windows, and SHA256SUMS. Download engines and models separately.
+LIM Worker remains at 1.0.4. No Worker upgrade is required for 1.0.4 users. Use SHA256SUMS to verify downloads.

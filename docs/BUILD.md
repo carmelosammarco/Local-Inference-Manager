@@ -16,7 +16,7 @@ node tests/router-local.mjs
 npm pack --offline --ignore-scripts
 ```
 
-npm prefixes the tarball name with the package scope. Rename it to local-inference-manager-6.2.1.tgz for this release. Keep the archive compressed for Harness. Git preserves exact bytes under plugin/ so the existing license texts retain their line endings. Install only one plugin version.
+npm prefixes the tarball name with the package scope. Rename it to local-inference-manager-6.3.0.tgz for this release. Keep the archive compressed for Harness. Git preserves exact bytes under plugin/ so the existing license texts retain their line endings. Install only one plugin version.
 
 ## Worker
 
@@ -70,12 +70,12 @@ The [plugin](../.github/workflows/plugin.yml), [Worker](../.github/workflows/wor
 
 On main, the [site workflow](../.github/workflows/pages.yml) also runs for changes to the site, guides, root README, release notes and selected component documentation. It looks up published assets. A draft does not change the download target.
 
-### Publish LIM 6.2.1 with GitHub Desktop
+### Publish LIM 6.3.0 with GitHub Desktop
 
 1. Open the clone on **main**, fetch and pull. Keep its hidden .git directory intact. Copy only the reviewed changes from Source. Exclude model files, builds, dependencies, local caches and release archives.
-2. Review **Changes**. Verify plugin/package.json is 6.2.1 and worker/package.json is 1.0.4. Commit to main, then **Push origin**. Wait for the branch checks.
+2. Review **Changes**. Verify plugin/package.json is 6.3.0 and worker/package.json is 1.0.4. Commit to main, then **Push origin**. Wait for the branch checks.
 3. For an optional rehearsal, run **Actions → Draft release → Run workflow** on main. Inspect the verified-candidates artifact. This run does not publish or create a release.
-4. In **History**, right-click the reviewed commit, choose **Create Tag…**, enter `lim-v6.2.1` and push the tag to origin. Do not tag the Worker separately.
+4. In **History**, right-click the reviewed commit, choose **Create Tag…**, enter `lim-v6.3.0` and push the tag to origin. Do not tag the Worker separately.
 5. Check the tag run of **Draft release**. Under **Releases**, edit its draft. Check the six packages and SHA256SUMS, the version and the release notes before choosing **Publish release**. Keep the two automatically generated source links separate from the six packages.
 6. Verify **Documentation site** finishes after publication. If needed, run it manually on main. Open the public download links and check the archive against the published SHA256SUMS.
 
